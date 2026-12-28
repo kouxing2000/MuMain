@@ -29,7 +29,7 @@ const wchar_t* const* const kMasteryTypeTexts[] = {
 };
 
 // Delay is stored in ms; tooltip shows seconds with one decimal. No localized GlobalText entry exists yet.
-constexpr wchar_t kCooldownFormat[] = L"Cooldown: %.1f sec";
+constexpr wchar_t kCooldownFormat[] = L"冷却时间：%.1f 秒";
 constexpr float kMillisPerSecond = 1000.0f;
 
 bool IsCastleSiegeOnlySkill(int skillType)
