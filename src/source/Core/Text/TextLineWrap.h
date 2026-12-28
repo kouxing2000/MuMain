@@ -19,6 +19,24 @@
 int SeparateTextIntoLines(const wchar_t* lpszText, wchar_t* lpszSeparated, int iMaxLine, int iLineSize);
 
 /**
+ * @brief True for codepoints drawn at twice the width of a half-width glyph
+ *        (CJK ideographs, kana, Hangul, full-width Latin/punctuation, ...).
+ *
+ * A naive `c > 255` test misclassifies Cyrillic/Greek/Hebrew/Arabic, which sit
+ * above U+00FF but render at single width.
+ */
+bool IsFullWidthCharacter(wchar_t c);
+
+/**
+ * @brief Tells whether a line may be broken between two characters which have no space between them.
+ *
+ * That is the case beside a CJK character, because such a text has no spaces
+ * between its words - but not in front of a closing punctuation mark, and not
+ * behind an opening bracket or quote.
+ */
+bool CanBreakBetween(wchar_t before, wchar_t after);
+
+/**
  * @brief Measures how wide a piece of text is drawn, in the unit maxWidth is given in.
  */
 using MeasureTextWidth = std::function<int(const wchar_t* text, size_t length)>;
@@ -28,8 +46,8 @@ using MeasureTextWidth = std::function<int(const wchar_t* text, size_t length)>;
  *
  * Unlike SeparateTextIntoLines, which counts characters, this asks the caller
  * how wide a piece of text actually is - which is what a proportional font
- * needs. Lines are broken at spaces; a single word which is wider than
- * maxWidth on its own is broken where it doesn't fit anymore.
+ * needs. Lines are broken at spaces and beside CJK characters; a single word
+ * which is wider than maxWidth on its own is broken where it doesn't fit anymore.
  *
  * @param text         Source string. Line breaks in it start a new line.
  * @param maxWidth     The width a line may take.

@@ -321,3 +321,45 @@ TEST_CASE("wrap to width: an indented word wider than the line gets no empty lin
     CHECK(afterBreak[4].empty());
     CHECK(afterBreak[5] == L"end");
 }
+
+TEST_CASE("wrap to width: text without spaces is broken beside cjk characters")
+{
+    const auto lines = WrapTextToWidth(L"献上1000金币，我就把神谕告诉你。", 8, OneUnitPerCharacter());
+
+    REQUIRE(lines.size() == 3);
+    CHECK(lines[0] == L"献上1000金");
+    CHECK(lines[1] == L"币，我就把神谕告");
+    CHECK(lines[2] == L"诉你。");
+}
+
+TEST_CASE("wrap to width: a cjk line is filled instead of broken at an early space")
+{
+    const auto lines = WrapTextToWidth(L"等 150 级以后再回来找我", 10, OneUnitPerCharacter());
+
+    REQUIRE(lines.size() == 2);
+    CHECK(lines[0] == L"等 150 级以后再");
+    CHECK(lines[1] == L"回来找我");
+}
+
+TEST_CASE("wrap to width: numbers and latin words stay whole between cjk characters")
+{
+    const auto lines = WrapTextToWidth(L"请到Lorencia去", 8, OneUnitPerCharacter());
+
+    REQUIRE(lines.size() == 3);
+    CHECK(lines[0] == L"请到");
+    CHECK(lines[1] == L"Lorencia");
+    CHECK(lines[2] == L"去");
+}
+
+TEST_CASE("break between: never in front of closing or behind opening punctuation")
+{
+    CHECK(CanBreakBetween(L'你', L'好'));
+    CHECK(CanBreakBetween(L'1', L'级'));
+    CHECK(CanBreakBetween(L'。', L'“'));
+    CHECK_FALSE(CanBreakBetween(L'好', L'，'));
+    CHECK_FALSE(CanBreakBetween(L'好', L'。'));
+    CHECK_FALSE(CanBreakBetween(L'（', L'你'));
+    CHECK_FALSE(CanBreakBetween(L'“', L'你'));
+    CHECK_FALSE(CanBreakBetween(L'a', L'b'));
+    CHECK_FALSE(CanBreakBetween(L'你', L' '));
+}

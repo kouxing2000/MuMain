@@ -3,6 +3,7 @@
 #include "stdafx.h"
 #include "I18N/All.h"
 #include "Core/Content/ContentStore.h"
+#include "Core/Text/TextLineWrap.h"
 #include "Data/DataHandler/DataFileIO.h"
 #include "Data/Translation/ItemTextExpansion.h"
 
@@ -565,13 +566,43 @@ std::uint8_t CSQuest::CheckQuestState(std::uint8_t state)
     return m_byCurrState;
 }
 
+namespace
+{
+    // The quest windows show the dialog in a box of 190 units with a font of 12. Characters are
+    // counted, not measured, because the lines are made before the window has its layout.
+    constexpr int DialogLineWidth = 180;
+    constexpr int DialogLetterWidth = 5;
+    constexpr int DialogFullWidthLetterWidth = 12;
+
+    int MeasureDialogText(const wchar_t* text, size_t length)
+    {
+        int width = 0;
+        for (size_t i = 0; i < length; ++i)
+        {
+            width += IsFullWidthCharacter(text[i]) ? DialogFullWidthLetterWidth : DialogLetterWidth;
+        }
+        return width;
+    }
+
+    template <size_t LineCount, size_t LineSize>
+    int WrapDialogText(const wchar_t* text, wchar_t (&lines)[LineCount][LineSize])
+    {
+        const auto wrapped = WrapTextToWidth(text, DialogLineWidth, MeasureDialogText);
+        const size_t count = std::min(wrapped.size(), LineCount);
+        for (size_t i = 0; i < count; ++i)
+        {
+            wcsncpy_s(lines[i], LineSize, wrapped[i].c_str(), _TRUNCATE);
+        }
+        return static_cast<int>(count);
+    }
+}
+
 void CSQuest::ShowDialogText(int iDialogIndex)
 {
     g_iCurrentDialogScript = iDialogIndex;
 
     const wchar_t* text = GameLogic::Quests::Dialog::GetText(iDialogIndex);
-    g_iNumLineMessageBoxCustom = SeparateTextIntoLines(
-        text, g_lpszMessageBoxCustom[0], NUM_LINE_CMB, MAX_LENGTH_CMB);
+    g_iNumLineMessageBoxCustom = WrapDialogText(text, g_lpszMessageBoxCustom);
 
     wchar_t lpszAnswer[MAX_LENGTH_ANSWER + 8] {};
     g_iNumAnswer = 0;
@@ -584,7 +615,7 @@ void CSQuest::ShowDialogText(int iDialogIndex)
     {
         const wchar_t* answerText = GameLogic::Quests::Dialog::GetAnswerText(iDialogIndex, i);
         mu_swprintf_s(lpszAnswer, std::size(lpszAnswer), L"%d) %ls", i + 1, answerText);
-        int iNumLine = SeparateTextIntoLines(lpszAnswer, g_lpszDialogAnswer[i][0], NUM_LINE_DA, MAX_LENGTH_CMB);
+        int iNumLine = WrapDialogText(lpszAnswer, g_lpszDialogAnswer[i]);
         if (iNumLine < NUM_LINE_DA - 1)
         {
             g_lpszDialogAnswer[i][iNumLine][0] = '\0';

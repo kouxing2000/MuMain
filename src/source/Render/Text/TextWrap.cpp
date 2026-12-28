@@ -1,10 +1,28 @@
 #include "stdafx.h"
 #include "Render/Text/TextWrap.h"
 
+#include "Core/Text/TextLineWrap.h"
 #include "Render/Text/CUIRenderText.h"
 
 #include <cassert>
 #include <string>
+
+namespace
+{
+// Where the last word of the line starts: at its last space, or beside a CJK
+// character. Without one of them, the line loses its last character.
+size_t FindLastBreak(const std::wstring& line)
+{
+    for (size_t i = line.length() - 1; i > 0; --i)
+    {
+        if (line[i] == L' ' || CanBreakBetween(line[i - 1], line[i]))
+        {
+            return i;
+        }
+    }
+    return line[0] == L' ' ? 0 : line.length() - 1;
+}
+} // namespace
 
 int CutStr(const wchar_t* pszSrcText, wchar_t* pTextOut, const int iTargetPixelWidth, const int iMaxOutLine, const int iOutStrLength, const int iFirstLineTab /* = 0 */)
 {
@@ -38,8 +56,7 @@ int CutStr(const wchar_t* pszSrcText, wchar_t* pTextOut, const int iTargetPixelW
         if (isTooWideInPixels || isTooLongInCharacters)
         {
           // then remove the last word/token from the string and try next loop iteration again ...
-          const auto iPosLastSpace = tempString.find_last_of(L' ');
-          iCharIndex = (iPosLastSpace == std::wstring::npos) ? tempString.length() - 1 : iPosLastSpace;
+          iCharIndex = static_cast<int>(FindLastBreak(tempString));
           tempString = tempString.substr(0, iCharIndex);
         }
         else
