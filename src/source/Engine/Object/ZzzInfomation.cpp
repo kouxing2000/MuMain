@@ -422,7 +422,10 @@ int64_t ItemValue(const ITEM* ip, int goldType)
             break;
         }
     }
-    int Level2 = p->Level + Level * 3;
+    // A merchant pays only for the first six levels, and neither for the base price nor for the additional option of wings, as on the server.
+    const bool isSold = goldType == 1;
+    const int pricedLevel = isSold ? std::min<int>(Level, 6) : Level;
+    int Level2 = p->Level + pricedLevel * 3;
     if (Excellent)
         Level2 += 25;
 
@@ -805,7 +808,7 @@ int64_t ItemValue(const ITEM* ip, int goldType)
     }
     else
     {
-        switch (Level)
+        switch (pricedLevel)
         {
         case 5:Level2 += 4; break;
         case 6:Level2 += 10; break;
@@ -819,10 +822,11 @@ int64_t ItemValue(const ITEM* ip, int goldType)
         case 14:Level2 += 305; break;
         case 15:Level2 += 365; break;
         }
-        if ((Type == 12 && ip->Type <= ITEM_WINGS_OF_DARKNESS) || ip->Type == ITEM_CAPE_OF_LORD || (ip->Type >= ITEM_WING_OF_STORM && ip->Type <= ITEM_WING_OF_DIMENSION)
-            || (ip->Type == ITEM_CAPE_OF_OVERRULE))
+        const bool isWing = (Type == 12 && ip->Type <= ITEM_WINGS_OF_DARKNESS) || ip->Type == ITEM_CAPE_OF_LORD || (ip->Type >= ITEM_WING_OF_STORM && ip->Type <= ITEM_WING_OF_DIMENSION)
+            || ip->Type == ITEM_CAPE_OF_OVERRULE;
+        if (isWing)
         {
-            Gold = (long long)(40000000 + ((40 + Level2) * Level2 * Level2 * 11));
+            Gold = (isSold ? 0LL : 40000000LL) + (40LL + Level2) * Level2 * Level2 * 11;
         }
         else
         {
@@ -869,6 +873,11 @@ int64_t ItemValue(const ITEM* ip, int goldType)
             case AT_IMPROVE_CURSE:
             case AT_IMPROVE_DEFENSE:
             case AT_LIFE_REGENERATION:
+                if (isSold && isWing)
+                {
+                    break;
+                }
+
                 if ((Type == 12 && ip->Type <= ITEM_WINGS_OF_DARKNESS)
 
                     || (ip->Type >= ITEM_WING_OF_STORM && ip->Type <= ITEM_WING_OF_DIMENSION)
@@ -880,7 +889,8 @@ int64_t ItemValue(const ITEM* ip, int goldType)
                     {
                         iOption *= 4;
                     }
-                    switch (iOption)
+                    // Levels above the fourth don't raise the price, as on the server.
+                    switch (std::min<int>(iOption, 16))
                     {
                     case 4:Gold += (int64_t)((double)Gold * 6 / 10); break;
                     case 8:Gold += (int64_t)((double)Gold * 14 / 10); break;
@@ -890,7 +900,7 @@ int64_t ItemValue(const ITEM* ip, int goldType)
                 }
                 else
                 {
-                    switch (ip->SpecialValue[i])
+                    switch (std::min<int>(ip->SpecialValue[i], 16))
                     {
                     case 4:Gold += (int64_t)((double)Gold * 6 / 10); break;
                     case 8:Gold += (int64_t)((double)Gold * 14 / 10); break;
@@ -900,7 +910,7 @@ int64_t ItemValue(const ITEM* ip, int goldType)
                 }
                 break;
             case AT_IMPROVE_BLOCKING:
-                switch (ip->SpecialValue[i])
+                switch (std::min<int>(ip->SpecialValue[i], 20))
                 {
                 case 5:Gold += (int64_t)((double)Gold * 6 / 10); break;
                 case 10:Gold += (int64_t)((double)Gold * 14 / 10); break;
@@ -963,22 +973,24 @@ int64_t ItemValue(const ITEM* ip, int goldType)
         Gold = Gold / 3;
     }
 
+    // The prices of the following items are the ones for which they are sold. A merchant takes three times as much.
+    const int priceFactor = goldType ? 1 : 3;
     if (ip->Type == ITEM_SPLINTER_OF_ARMOR)
-        Gold = (long long)ip->Durability * 50;
+        Gold = (long long)ip->Durability * 50 * priceFactor;
     else if (ip->Type == ITEM_BLESS_OF_GUARDIAN)
-        Gold = (long long)ip->Durability * 100;
+        Gold = (long long)ip->Durability * 100 * priceFactor;
     else if (ip->Type == ITEM_CLAW_OF_BEAST)
-        Gold = (long long)ip->Durability * 1000;
+        Gold = (long long)ip->Durability * 1000 * priceFactor;
     else if (ip->Type == ITEM_FRAGMENT_OF_HORN)
-        Gold = (long long)ip->Durability * 10000;
+        Gold = (long long)ip->Durability * 10000 * priceFactor;
     else if (ip->Type == ITEM_BROKEN_HORN)
-        Gold = 30000;
+        Gold = 30000 * priceFactor;
     else if (ip->Type == ITEM_HORN_OF_FENRIR)
-        Gold = 50000;
+        Gold = 50000 * priceFactor;
 
     if (ip->Type >= ITEM_PUMPKIN_OF_LUCK && ip->Type <= ITEM_JACK_OLANTERN_DRINK)
     {
-        Gold = (long long)ip->Durability * 50;
+        Gold = (long long)ip->Durability * 50 * priceFactor;
     }
 
     if (GameLogic::Items::IsGambleItem(ip))
@@ -1015,11 +1027,11 @@ int64_t ItemValue(const ITEM* ip, int goldType)
     case ITEM_RUBY_NECKLACE:
     case ITEM_EMERALD_NECKLACE:
     case ITEM_SAPPHIRE_NECKLACE:
-        Gold = 1000;
+        Gold = 1000 * priceFactor;
         break;
     case ITEM_SKELETON_TRANSFORMATION_RING:
     case ITEM_PET_SKELETON:
-        Gold = 2000;
+        Gold = 2000 * priceFactor;
         break;
     case ITEM_SMALL_CAPE_OF_LORD:
     case ITEM_SMALL_WING_OF_CURSE:
@@ -1027,7 +1039,7 @@ int64_t ItemValue(const ITEM* ip, int goldType)
     case ITEM_SMALL_WINGS_OF_HEAVEN:
     case ITEM_SMALL_WINGS_OF_SATAN:
     case ITEM_LITTLE_WARRIORS_CLOAK:
-        Gold = 80;
+        Gold = 80 * priceFactor;
         break;
     }
 

@@ -255,30 +255,40 @@ int COMGEM::CalcCompiledCount(const ITEM* p)
     return (p->Level + 1) * FIRST;
 }
 
+namespace
+{
+    // The price of a single jewel: the one which is configured for the item, or else the one of the original game.
+    int GetJewelPrice(int jewelType, int originalPrice)
+    {
+        const int configuredPrice = static_cast<int>(ItemAttribute[jewelType].iZen);
+        return configuredPrice != 0 ? configuredPrice : originalPrice;
+    }
+}
+
 int COMGEM::CalcItemValue(const ITEM* p)
 {
-    int Level = p->Level;
+    const int count = (p->Level + 1) * FIRST;
     switch (CheckOneItem(p))
     {
     case NOGEM:
         return 0;
     case eBLESS_C:
-        return 9000000 * (Level + 1) * FIRST;
+        return GetJewelPrice(ITEM_JEWEL_OF_BLESS, 9000000) * count;
     case eSOUL_C:
-        return 6000000 * (Level + 1) * FIRST;
+        return GetJewelPrice(ITEM_JEWEL_OF_SOUL, 6000000) * count;
     case eLIFE_C:
-        return 45000000 * (Level + 1) * FIRST;
+        return GetJewelPrice(ITEM_JEWEL_OF_LIFE, 45000000) * count;
     case eCREATE_C:
-        return 36000000 * (Level + 1) * FIRST;
+        return GetJewelPrice(ITEM_JEWEL_OF_CREATION, 36000000) * count;
     case ePROTECT_C:
-        return 60000000 * (Level + 1) * FIRST;
+        return GetJewelPrice(ITEM_JEWEL_OF_GUARDIAN, 60000000) * count;
     case eCHAOS_C:
-        return 810000 * (Level + 1) * FIRST;
+        return GetJewelPrice(ITEM_JEWEL_OF_CHAOS, 810000) * count;
     case eGEMSTONE_C:
     case eHARMONY_C:
     case eLOW_C:
     case eUPPER_C:
-        return 18600 * (Level + 1) * FIRST;
+        return 18600 * count;
     default:
         return 0;
     }
