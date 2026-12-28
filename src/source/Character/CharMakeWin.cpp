@@ -43,6 +43,30 @@ namespace
 {
     constexpr std::size_t kMinCharacterNameLength = 4;
 
+    // A name with Chinese characters may be shorter. The server and the packets keep a name in 10 bytes
+    // of UTF-8, where a Chinese character takes 3 of them.
+    constexpr std::size_t kMinChineseNameLength = 2;
+    constexpr std::size_t kMaxCharacterNameBytes = 10;
+
+    bool IsChineseCharacter(wchar_t character)
+    {
+        return character >= 0x4E00 && character <= 0x9FFF;
+    }
+
+    bool HasChineseCharacter(const std::wstring& name)
+    {
+        return std::any_of(name.begin(), name.end(), IsChineseCharacter);
+    }
+
+    // CheckSpecialText() accepts nothing but latin letters and digits.
+    bool HasSymbol(const std::wstring& name)
+    {
+        std::wstring otherCharacters;
+        std::copy_if(name.begin(), name.end(), std::back_inserter(otherCharacters),
+            [](wchar_t character) { return !IsChineseCharacter(character); });
+        return CheckSpecialText(otherCharacters.data());
+    }
+
     // A class's name, indexed by CLASS_*.
     const wchar_t* const* const kJobNames[] = {
         &I18N::Game::DarkWizard, &I18N::Game::DarkKnight, &I18N::Game::Elf,        &I18N::Game::MagicGladiator,
@@ -432,11 +456,17 @@ void CCharMakeWin::RequestCreateCharacter()
     const std::wstring characterName = InputText[0];
 
     // todo: check with regex from server
-    if (characterName.length() < kMinCharacterNameLength)
+    const std::size_t minimumLength = HasChineseCharacter(characterName) ? kMinChineseNameLength : kMinCharacterNameLength;
+    if (characterName.length() < minimumLength)
         rUIMng.PopUpMsgWin(MESSAGE_MIN_LENGTH);
+    else if (m_RmlView.GetModel().charName.size() > kMaxCharacterNameBytes)
+    {
+        static wchar_t nameTooLong[] = L"名字太长：最多 3 个汉字，或 10 个字母和数字。";
+        rUIMng.PopUpMsgWin(MESSAGE_SPECIAL_NAME, nameTooLong);
+    }
     else if (::CheckName())
         rUIMng.PopUpMsgWin(MESSAGE_ID_SPACE_ERROR);
-    else if (CheckSpecialText(InputText[0]))
+    else if (HasSymbol(characterName))
         rUIMng.PopUpMsgWin(MESSAGE_SPECIAL_NAME);
     else
     {

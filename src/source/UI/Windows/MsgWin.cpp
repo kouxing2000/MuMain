@@ -413,7 +413,7 @@ void CMsgWin::PopUp(int nMsgCode, wchar_t* pszMsg)
         lpszMsg = I18N::Game::ItContainsProhibitedWords;
         break;
     case MESSAGE_SPECIAL_NAME:
-        lpszMsg = I18N::Game::CannotUseSymbols;
+        lpszMsg = pszMsg != nullptr ? pszMsg : I18N::Game::CannotUseSymbols;
         break;
     case RECEIVE_CREATE_CHARACTER_FAIL:
         g_CharMakeWin.Show(true);
