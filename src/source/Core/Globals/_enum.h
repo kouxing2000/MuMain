@@ -3787,6 +3787,7 @@ enum COMMAND_TYPE
     COMMAND_ADD_FRIEND,
     COMMAND_FOLLOW,
     COMMAND_BATTLE,
+    COMMAND_LOOK,
     // Leads to the chat commands the server offers to this player.
     COMMAND_SPECIAL,
     COMMAND_END

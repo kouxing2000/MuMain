@@ -1,5 +1,5 @@
 /* Modern theme for CCommandWindow: docked_panel_frame.rcss's forged panel (linked first) at this
-   window's own height, the twelve commands as base.rcss-style modern buttons, the armed command in
+   window's own height, the thirteen commands as base.rcss-style modern buttons, the armed command in
    the gold selected accent. Geometry is the legacy one (reference px under the dock transform). */
 
 #panel { height: 432px; pointer-events: auto; }
@@ -21,7 +21,7 @@
 	display: block;
 	position: relative;
 	width: 108px;
-	height: 28px;
+	height: 25px;
 	margin-bottom: 2px;
 	background-color: token(surface-raised);
 	border: 1px token(border-frame);

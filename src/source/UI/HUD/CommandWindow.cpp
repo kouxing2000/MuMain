@@ -41,7 +41,8 @@ constexpr int kTitleBoxWidth = 72;
 const wchar_t* const* const kCommandLabels[COMMAND_END] = {
     &I18N::Game::Trade,     &I18N::Game::Buy1124,  &I18N::Game::Party,          &I18N::Game::Whisper,
     &I18N::Game::Guild,     &I18N::Game::Alliance, &I18N::Game::HostilityGuild, &I18N::Game::SuspendHostilities,
-    &I18N::Game::AddFriend, &I18N::Game::Follow,   &I18N::Game::Duel,           &I18N::Game::SpecialCommands,
+    &I18N::Game::AddFriend, &I18N::Game::Follow,   &I18N::Game::Duel,           &I18N::Game::LookAtEquipment,
+    &I18N::Game::SpecialCommands,
 };
 
 } // namespace
@@ -407,6 +408,11 @@ void mu::ui::window::CCommandWindow::RunCommand()
             {
                 CommandDual(pSelectedCha);
             }break;
+
+            case COMMAND_LOOK:
+            {
+                CommandLook(pSelectedCha);
+            }break;
             }
         }
         m_iCurSelectCommand = COMMAND_NONE;
@@ -581,6 +587,18 @@ bool mu::ui::window::CCommandWindow::CommandFollow(int iSelectedChaIndex)
     }
 
     g_iFollowCharacter = iSelectedChaIndex;
+
+    return true;
+}
+
+bool mu::ui::window::CCommandWindow::CommandLook(CHARACTER* pSelectedCha)
+{
+    if (pSelectedCha == nullptr)
+        return false;
+
+    // A chat command of the server, which answers with the equipment (ReceivePlayerEquipmentExtended).
+    const std::wstring command = std::wstring(L"/look ") + pSelectedCha->ID;
+    SocketClient->ToGameServer()->SendPublicChatMessage(MU_C16(Hero->ID), MU_C16(command.c_str()));
 
     return true;
 }

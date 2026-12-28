@@ -12,7 +12,7 @@
 	position: absolute;
 	transform-origin: left top;
 	width: 112px;
-	height: 140px;
+	height: 159px;
 	font-family: "token(font-body)";
 }
 
@@ -21,7 +21,7 @@
 	left: 0;
 	top: 0;
 	width: 112px;
-	height: 140px;
+	height: 159px;
 	box-sizing: border-box;
 	border-width: 1px;
 	border-color: #000000;

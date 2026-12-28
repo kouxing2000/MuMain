@@ -12,6 +12,7 @@
 #include "UI/Inventory/MyInventory.h"
 #include "UI/RmlBridge/RmlThemedView.h"
 #include <span>
+#include <string>
 
 namespace Rml { class ElementDocument; }
 
@@ -42,6 +43,11 @@ namespace mu::ui::window
         DWORD m_dwStandbyItemKey;
 
         bool m_bSellingItem;
+
+        // The window shows the equipment of another player instead of a shop: nothing to buy, sell or repair.
+        bool m_bEquipmentView;
+        std::wstring m_strEquipmentOwner;
+        int m_iEquipmentOwnerLevel;
 
         // Window frame/title/tax-rate line/repair buttons/repair-money strip are RmlUi; the
         // inventory grid stays native since its icons are live 3D model renders (same reasoning
@@ -99,6 +105,12 @@ namespace mu::ui::window
 
         void OpenningProcess();
         void DeleteAllItems();
+
+        // Turns the opened window into the view of another player's equipment, until it's closed.
+        void ShowEquipmentOf(const wchar_t* strName, int iLevel);
+        // Puts an equipped item at the place of its slot (EQUIPMENT_...).
+        bool InsertEquippedItem(int iSlot, std::span<const BYTE> pbyItemPacket);
+        bool IsEquipmentView() const { return m_bEquipmentView; }
 
         void ClosingProcess();
         void SetRepairShop(bool bRepair);

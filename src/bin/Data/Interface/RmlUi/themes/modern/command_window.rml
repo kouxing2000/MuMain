@@ -11,7 +11,7 @@
 	     button of docked_panel_frame.rcss's family instead of the frame sprites. Keep ids,
 	     data-model and event names in sync with ../../command_window.rml.
 
-	     The command window (CCommandWindow, D): twelve buttons that arm a command for the next
+	     The command window (CCommandWindow, D): thirteen buttons that arm a command for the next
 	     right-click on a player, docked right. The workspace slot places and scales #panel;
 	     everything inside is reference px. Text is a .sharp-text layer: native size, counter-scaled out of the panel.
 

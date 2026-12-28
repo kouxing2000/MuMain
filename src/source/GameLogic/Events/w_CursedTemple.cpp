@@ -105,7 +105,7 @@ bool CursedTemple::GetInterfaceState(int type, int subtype)
         {
             return false;
         }
-        else if (tempSubtype == COMMAND_TRADE || tempSubtype == COMMAND_PURCHASE || tempSubtype == COMMAND_BATTLE || tempSubtype == COMMAND_END)
+        else if (tempSubtype == COMMAND_TRADE || tempSubtype == COMMAND_PURCHASE || tempSubtype == COMMAND_BATTLE || tempSubtype == COMMAND_LOOK || tempSubtype == COMMAND_END)
         {
             return result;
         }

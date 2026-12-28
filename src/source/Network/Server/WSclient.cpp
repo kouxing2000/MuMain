@@ -14,6 +14,7 @@
 #include "UI/Events/LuckyCoinUpdates.h"
 #include "UI/Events/KanturuUpdates.h"
 #include "UI/Events/CursedTempleUpdates.h"
+#include "UI/NPCs/EquipmentViewUpdates.h"
 #include "UI/NPCs/NpcDialogueUpdates.h"
 #include "UI/Quests/QuestUpdates.h"
 #include "UI/Options/OptionUpdates.h"
@@ -1902,6 +1903,45 @@ BOOL ReceiveInventoryExtended(std::span<const BYTE> ReceiveBuffer)
     g_ConsoleDebug->Write(MCD_RECEIVE, L"0x10 [ReceiveInventory]");
 
     return (TRUE);
+}
+
+// The equipment of another player, asked for with /look: name, level and the items with their equipment slots.
+void ReceivePlayerEquipmentExtended(std::span<const BYTE> ReceiveBuffer)
+{
+    constexpr size_t kNameOffset = 5;
+    constexpr size_t kLevelOffset = kNameOffset + MAX_USERNAME_SIZE;
+    constexpr size_t kItemCountOffset = kLevelOffset + 2;
+    constexpr size_t kItemsOffset = kItemCountOffset + 1;
+    if (ReceiveBuffer.size() < kItemsOffset)
+    {
+        assert(false);
+        return;
+    }
+
+    wchar_t name[MAX_USERNAME_SIZE + 1] = {};
+    CMultiLanguage::ConvertFromUtf8(name, reinterpret_cast<const char*>(ReceiveBuffer.data() + kNameOffset), MAX_USERNAME_SIZE);
+    const int level = ReceiveBuffer[kLevelOffset] | (ReceiveBuffer[kLevelOffset + 1] << 8);
+
+    UI::EquipmentView::Open(name, level);
+
+    size_t offset = kItemsOffset;
+    for (int i = 0; i < ReceiveBuffer[kItemCountOffset] && offset < ReceiveBuffer.size(); i++)
+    {
+        auto itemStartData = safe_cast<PRECEIVE_INVENTORY_EXTENDED>(ReceiveBuffer.subspan(offset));
+        if (itemStartData == nullptr)
+        {
+            assert(false);
+            return;
+        }
+
+        offset++;
+        const auto remaining = ReceiveBuffer.subspan(offset);
+        const auto itemData = remaining.first(CalcItemLength(remaining));
+        UI::EquipmentView::InsertItem(itemStartData->Index, itemData);
+        offset += itemData.size();
+    }
+
+    PlayBuffer(SOUND_INTERFACE01);
 }
 
 void ReceiveTradeInventoryExtended(std::span<const BYTE> ReceiveBuffer)
@@ -13670,6 +13710,9 @@ static void ProcessPacket(const BYTE* ReceiveBuffer, int32_t Size)
             break;
         case 0x10: // receive inventory
             ReceiveInventoryExtended(received_span);
+            break;
+        case 0x60: // receive the equipment of another player
+            ReceivePlayerEquipmentExtended(received_span);
             break;
         case 0x05: // receive level up
             ReceiveLevelUp(ReceiveBuffer, Size);

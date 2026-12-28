@@ -9572,4 +9572,10 @@ Pełny ekran przełącza monitor na wybraną rozdzielczość.</value>
   <data name="Warp resets %d" xml:space="preserve">
     <value>R %d</value>
   </data>
+  <data name="LookAtEquipment" xml:space="preserve">
+    <value>Ekwipunek</value>
+  </data>
+  <data name="EquipmentLevelD" xml:space="preserve">
+    <value>Ekwipunek, poziom %d</value>
+  </data>
 </root>

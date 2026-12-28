@@ -6,7 +6,7 @@
 </head>
 <body>
 	<!-- The quick command menu (CQuickCommandWindow): opened on a player beside the pointer, the
-	     player's name and five actions. C++ places #panel (CObject::PlaceDocument()) and runs the
+	     player's name and six actions. C++ places #panel (CObject::PlaceDocument()) and runs the
 	     requests; the rows' hover and clicks are this document's. Everything inside is reference px,
 	     and the text is a .sharp-text layer at the native size, counter-scaled out of the panel. -->
 	<div id="panel" data-model="quick_command">
@@ -21,6 +21,7 @@
 		<div class="line line-2"></div>
 		<div class="line line-3"></div>
 		<div class="line line-4"></div>
+		<div class="line line-5"></div>
 
 		<span class="sharp-text" id="name" data-style-font-size="bold_text_px + 'px'">{{target_name}}</span>
 

@@ -51,6 +51,8 @@ void mu::ui::window::CNPCShop::Init()
     m_bIsNPCShopOpen = false;
     m_dwStandbyItemKey = 0;
     m_bSellingItem = false;
+    m_bEquipmentView = false;
+    m_iEquipmentOwnerLevel = 0;
 }
 
 bool mu::ui::window::CNPCShop::Create(CManager* pNewUIMng)
@@ -143,12 +145,12 @@ bool mu::ui::window::CNPCShop::UpdateMouseEvent()
             return false;
         }
 
-        if (InventoryProcess() == true)
+        if (!m_bEquipmentView && InventoryProcess() == true)
         {
             return false;
         }
 
-        if (m_pNewInventoryCtrl->ContainsPointer() == true)
+        if (!m_bEquipmentView && m_pNewInventoryCtrl->ContainsPointer() == true)
         {
             ITEM* pItem = m_pNewInventoryCtrl->FindItemAtPointer();
 
@@ -223,7 +225,7 @@ bool mu::ui::window::CNPCShop::UpdateKeyEvent()
         return true;
     }
 
-    if (mu::ui::window::IsRepeat(VK_SHIFT) && mu::ui::window::IsPress('L'))
+    if (!m_bEquipmentView && mu::ui::window::IsRepeat(VK_SHIFT) && mu::ui::window::IsPress('L'))
     {
         SocketClient->ToGameServer()->SendRepairItemRequest(0xFF, 0);
         return false;
@@ -308,10 +310,17 @@ void mu::ui::window::CNPCShop::SyncRmlModel()
         syncText(field, boundName, StringUtils::WideToNarrow(text));
     };
 
-    syncWide(&NPCShopRmlModel::title, "title", I18N::Game::Merchant);
-
     wchar_t taxRateBuf[256];
-    mu_swprintf(taxRateBuf, I18N::Game::TaxRateDChangedInRealTime, m_iTaxRate);
+    if (m_bEquipmentView)
+    {
+        syncWide(&NPCShopRmlModel::title, "title", m_strEquipmentOwner.c_str());
+        mu_swprintf(taxRateBuf, I18N::Game::EquipmentLevelD, m_iEquipmentOwnerLevel);
+    }
+    else
+    {
+        syncWide(&NPCShopRmlModel::title, "title", I18N::Game::Merchant);
+        mu_swprintf(taxRateBuf, I18N::Game::TaxRateDChangedInRealTime, m_iTaxRate);
+    }
     syncWide(&NPCShopRmlModel::taxRateText, "tax_rate_text", taxRateBuf);
 
     syncBool(&NPCShopRmlModel::repairVisible, "repair_visible", m_bRepairShop);
@@ -440,6 +449,36 @@ void mu::ui::window::CNPCShop::DeleteAllItems()
         m_pNewInventoryCtrl->RemoveAllItems();
 }
 
+void mu::ui::window::CNPCShop::ShowEquipmentOf(const wchar_t* strName, int iLevel)
+{
+    m_bEquipmentView = true;
+    m_strEquipmentOwner = strName;
+    m_iEquipmentOwnerLevel = iLevel;
+    DeleteAllItems();
+    if (m_pNewInventoryCtrl)
+    {
+        m_pNewInventoryCtrl->SetToolTipType(TOOLTIP_TYPE_INVENTORY);
+    }
+}
+
+bool mu::ui::window::CNPCShop::InsertEquippedItem(int iSlot, std::span<const BYTE> pbyItemPacket)
+{
+    // The places in the 8x15 grid, like on the body: { column, row }, in the order of EQUIPMENT_WEAPON_RIGHT ...
+    static constexpr int kPlaces[MAX_EQUIPMENT][2] = {
+        { 0, 3 }, { 6, 3 },             // the weapons, up to 2x4
+        { 3, 3 }, { 3, 5 }, { 3, 8 },   // helm, armor, pants
+        { 0, 8 }, { 6, 8 },             // gloves, boots
+        { 0, 0 }, { 6, 0 },             // wings, up to 5x3, and the helper
+        { 0, 11 }, { 3, 11 }, { 6, 11 } // pendant and rings
+    };
+    if (!m_pNewInventoryCtrl || iSlot < 0 || iSlot >= MAX_EQUIPMENT)
+    {
+        return false;
+    }
+
+    return m_pNewInventoryCtrl->AddItem(kPlaces[iSlot][0], kPlaces[iSlot][1], pbyItemPacket);
+}
+
 void mu::ui::window::CNPCShop::OpenningProcess()
 {
     if (mu::ui::window::IsRepeat(VK_LBUTTON))
@@ -454,7 +493,18 @@ void mu::ui::window::CNPCShop::OpenningProcess()
 
 void mu::ui::window::CNPCShop::ClosingProcess()
 {
-    SocketClient->ToGameServer()->SendCloseNpcRequest();
+    if (m_bEquipmentView)
+    {
+        m_bEquipmentView = false;
+        if (m_pNewInventoryCtrl)
+        {
+            m_pNewInventoryCtrl->SetToolTipType(TOOLTIP_TYPE_NPC_SHOP);
+        }
+    }
+    else
+    {
+        SocketClient->ToGameServer()->SendCloseNpcRequest();
+    }
 
     m_dwShopState = SHOP_STATE_BUYNSELL;
     m_iTaxRate = 0;

@@ -84,6 +84,8 @@ namespace mu::ui::window
         bool CommandAddFriend(CHARACTER* pSelectedCha);
         bool CommandFollow(int iSelectedChaIndex);
         int CommandDual(CHARACTER* pSelectedCha);
+        // Asks the server for the equipment of the player.
+        bool CommandLook(CHARACTER* pSelectedCha);
     private:
         void BuildRmlUi();
         void SyncRmlModel();

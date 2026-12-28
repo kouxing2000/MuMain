@@ -7,7 +7,7 @@
 	position: absolute;
 	transform-origin: left top;
 	width: 112px;
-	height: 140px;
+	height: 159px;
 	font-family: "token(font-body)";
 	background-color: token(surface-panel);
 	border: 1px token(border-frame);
@@ -47,11 +47,12 @@
 .frame-middle-1 { top: 45px; }
 .frame-middle-2 { top: 60px; }
 .frame-middle-3 { top: 75px; }
-.frame-middle-4 { top: 90px; }
+.frame-middle-4 { top: 90px; height: 24px; }
 .line-1 { top: 55px; }
 .line-2 { top: 74px; }
 .line-3 { top: 93px; }
 .line-4 { top: 112px; }
+.line-5 { top: 131px; }
 
 /* Lengths inside counter-scaled layers: reference px times the panel's --root-scale. */
 #name { width: calc(112px * var(--root-scale)); }

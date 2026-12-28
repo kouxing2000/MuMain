@@ -1,4 +1,4 @@
-/* Legacy theme for CCommandWindow, reproducing the original's RenderBaseWindow(), its twelve
+/* Legacy theme for CCommandWindow, reproducing the original's RenderBaseWindow(), its thirteen
    CButtons, the title, the exit button and the target box at the pointer. The frame is
    docked_panel_frame.rcss's (linked first) at this window's own height: DockLogicalBottom (432)
    rather than 429, with the 320-texel side pieces stretched over 323 units and the bottom piece
@@ -37,7 +37,7 @@
 	display: block;
 	position: relative;
 	width: 108px;
-	height: 29px;
+	height: 26px;
 	margin-bottom: 1px;
 	decorator: image(cmd-btn-up);
 	pointer-events: auto;

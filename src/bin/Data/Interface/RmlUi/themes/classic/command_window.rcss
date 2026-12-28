@@ -1,6 +1,6 @@
 /* Classic (0.97) theme for CCommandWindow (D). 0.97 has no command window (its player commands
    are chat commands: /trade, /party, /guild...), so this is legacy's window in classic art: the
-   0.97 frame comes from docked_panel_frame.rcss (linked first); the twelve buttons are 0.97's text
+   0.97 frame comes from docked_panel_frame.rcss (linked first); the thirteen buttons are 0.97's text
    plate, Message_box (213x64) squashed to the button box as the 0.97 Esc menu does, lit warm under
    the mouse and while armed as its plates are; the target box at
    the pointer is the 0.99b client's Cursorid_wnd (128x32). Positions are legacy's (InitButtons(),
@@ -33,7 +33,7 @@
 	display: block;
 	position: relative;
 	width: 108px;
-	height: 29px;
+	height: 26px;
 	margin-bottom: 1px;
 	decorator: image(classic-cmd-plate);
 	pointer-events: auto;

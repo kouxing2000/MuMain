@@ -21,15 +21,15 @@
 	position: absolute;
 	transform-origin: left top;
 	width: 112px;
-	height: 140px;
+	height: 159px;
 	font-family: "token(font-body)";
 }
 
-#back { position: absolute; left: 0; top: 0; width: 112px; height: 140px; decorator: image(qcmd-back); }
+#back { position: absolute; left: 0; top: 0; width: 112px; height: 159px; decorator: image(qcmd-back); }
 #frame_up { position: absolute; left: 0; top: 0; width: 112px; height: 45px; decorator: image(qcmd-up); }
 .frame-middle { position: absolute; left: 0; width: 112px; height: 15px; decorator: image(qcmd-middle); }
 .frame-middle-short { height: 5px; decorator: image(qcmd-middle-short); }
-#frame_down { position: absolute; left: 0; top: 95px; width: 112px; height: 45px; decorator: image(qcmd-down); }
+#frame_down { position: absolute; left: 0; top: 114px; width: 112px; height: 45px; decorator: image(qcmd-down); }
 .line { position: absolute; left: 15px; width: 82px; height: 2px; decorator: image(qcmd-line); }
 
 /* RenderText(x, y + 14, name, 112, 0, RT3_SORT_CENTER): bold, (0, 255, 0). */
@@ -67,11 +67,12 @@
 .frame-middle-1 { top: 45px; }
 .frame-middle-2 { top: 60px; }
 .frame-middle-3 { top: 75px; }
-.frame-middle-4 { top: 90px; }
+.frame-middle-4 { top: 90px; height: 24px; }
 .line-1 { top: 55px; }
 .line-2 { top: 74px; }
 .line-3 { top: 93px; }
 .line-4 { top: 112px; }
+.line-5 { top: 131px; }
 
 /* Lengths inside counter-scaled layers: reference px times the panel's --root-scale. */
 #name { width: calc(112px * var(--root-scale)); }

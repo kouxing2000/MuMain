@@ -19,9 +19,10 @@ using namespace mu::ui::window;
 
 namespace
 {
-// The five actions, top to bottom: trade, buy, party, follow, duel.
+// The six actions, top to bottom: trade, buy, party, follow, duel, look at the equipment.
 const wchar_t* const* const kQuickCommandLabels[] = {
     &I18N::Game::Trade, &I18N::Game::Buy1124, &I18N::Game::Party, &I18N::Game::Follow, &I18N::Game::Duel,
+    &I18N::Game::LookAtEquipment,
 };
 constexpr int kQuickCommandCount = static_cast<int>(std::size(kQuickCommandLabels));
 } // namespace
@@ -105,6 +106,9 @@ void mu::ui::window::CQuickCommandWindow::RunCommand(int index)
         break;
     case 4:
         g_pCommandWindow->CommandDual(pCha);
+        break;
+    case 5:
+        g_pCommandWindow->CommandLook(pCha);
         break;
     default:
         return;
