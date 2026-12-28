@@ -49,6 +49,7 @@
 #include "GameLogic/Items/ChangeRingManager.h"
 #include "UI/HUD/GensRanking.h"
 #include "Core/Input/UiInputRouter.h"
+#include "Guild/GuildTypes.h"
 
 // File-scope state still owned by ZzzInterface.cpp (no shared header yet).
 extern int SelectedCharacter, SelectedNpc, SelectedItem, SelectedOperate;
@@ -61,6 +62,84 @@ extern int Attacking;
 
 namespace Input::Selection
 {
+namespace
+{
+// How much bigger the pick box of a rival gets while the player holds the control key to attack somebody.
+constexpr float RIVAL_PICK_SCALE = 1.8f;
+
+// Whether nobody wants to attack this player: a member of the own party, guild or alliance.
+bool IsAlly(int index)
+{
+    const CHARACTER* c = &CharactersClient[index];
+    if (g_pPartyManager->IsPartyMember(index) || c->GuildRelationShip == GR_UNION || c->GuildRelationShip == GR_UNIONMASTER)
+    {
+        return true;
+    }
+
+    if (Hero->GuildMarkIndex < 0 || c->GuildMarkIndex < 0 || IsRivalGuild(c->GuildRelationShip))
+    {
+        return false;
+    }
+
+    const auto& ownGuild = GuildMark[Hero->GuildMarkIndex];
+    const auto& guild = GuildMark[c->GuildMarkIndex];
+    return wcscmp(ownGuild.GuildName, guild.GuildName) == 0
+        || (ownGuild.UnionName[0] != 0 && wcscmp(ownGuild.UnionName, guild.UnionName) == 0);
+}
+
+// Finds the member of a rival guild under the cursor. When there are several, it's the one whose
+// centre is closest to the cursor, not the one in front.
+int SelectRival(float pickScale)
+{
+    vec3_t ray;
+    VectorSubtract(MouseTarget, MousePosition, ray);
+
+    int selected = -1;
+    float nearest = 0.0f;
+    for (int i = 0; i < MAX_CHARACTERS_CLIENT; i++)
+    {
+        CHARACTER* c = &CharactersClient[i];
+        const OBJECT* o = &c->Object;
+        if (c == Hero || !o->Live || !o->Visible || o->Alpha <= 0.f || o->Kind != KIND_PLAYER || c->Dead != 0
+            || !c->m_bIsSelected || !IsRivalGuild(c->GuildRelationShip))
+        {
+            continue;
+        }
+
+        // Grow the box around its centre.
+        OBB_t box = o->OBB;
+        vec3_t centre;
+        for (int axis = 0; axis < 3; axis++)
+        {
+            const float diagonal = box.XAxis[axis] + box.YAxis[axis] + box.ZAxis[axis];
+            centre[axis] = box.StartPos[axis] + diagonal * 0.5f;
+            box.StartPos[axis] = centre[axis] - diagonal * 0.5f * pickScale;
+            box.XAxis[axis] *= pickScale;
+            box.YAxis[axis] *= pickScale;
+            box.ZAxis[axis] *= pickScale;
+        }
+
+        if (!CollisionDetectLineToOBB(MousePosition, MouseTarget, box))
+        {
+            continue;
+        }
+
+        // The length of the cross product is proportional to the distance from the ray.
+        vec3_t toCentre, cross;
+        VectorSubtract(centre, MousePosition, toCentre);
+        CrossProduct(toCentre, ray, cross);
+        const float distance = VectorDotProduct(cross, cross);
+        if (selected == -1 || distance < nearest)
+        {
+            selected = i;
+            nearest = distance;
+        }
+    }
+
+    return selected;
+}
+}
+
 int SelectItem()
 {
     for (int i = 0; i < MAX_ITEMS; i++)
@@ -92,7 +171,7 @@ int SelectItem()
     return -1;
 }
 
-int SelectCharacter(BYTE Kind)
+int SelectCharacter(BYTE Kind, bool skipAllies = false)
 {
     bool Main = true;
     if (SceneFlag == CHARACTER_SCENE)
@@ -155,6 +234,11 @@ int SelectCharacter(BYTE Kind)
             }
 
             if (c->m_bIsSelected == false)
+            {
+                continue;
+            }
+
+            if (skipAllies && o->Kind == KIND_PLAYER && IsAlly(i))
             {
                 continue;
             }
@@ -368,6 +452,10 @@ void SelectObjects()
             CKind_1 = KIND_MONSTER | KIND_EDIT;
             CKind_2 = KIND_PLAYER;
 
+            // Holding the control key means to attack another player: a rival is easier to hit then, and an
+            // ally isn't in the way.
+            bool wantsToAttackPlayer = Core::Input::IsKeyDown(VK_CONTROL);
+
             if (gCharacterManager.GetBaseClass(Hero->Class) == CLASS_ELF || gCharacterManager.GetBaseClass(Hero->Class) == CLASS_WIZARD)
             {
                 auto Skill = CharacterAttribute->Skill[Hero->CurrentSkill];
@@ -388,6 +476,7 @@ void SelectObjects()
                 {
                     CKind_1 = KIND_PLAYER;
                     CKind_2 = KIND_MONSTER | KIND_EDIT;
+                    wantsToAttackPlayer = false;
                 }
             }
 
@@ -397,13 +486,21 @@ void SelectObjects()
             }
             else
             {
+                if (SelectedCharacter == -1 && wantsToAttackPlayer)
+                {
+                    SelectedCharacter = SelectRival(RIVAL_PICK_SCALE);
+                }
                 if (SelectedCharacter == -1)
                 {
                     SelectedCharacter = SelectCharacter(CKind_1);
                 }
+                if (SelectedCharacter == -1 && CKind_2 == KIND_PLAYER)
+                {
+                    SelectedCharacter = SelectRival(1.0f);
+                }
                 if (SelectedCharacter == -1)
                 {
-                    SelectedCharacter = SelectCharacter(CKind_2);
+                    SelectedCharacter = SelectCharacter(CKind_2, wantsToAttackPlayer);
                     if (SelectedCharacter == -1)
                     {
                         SelectedNpc = SelectCharacter(KIND_NPC);

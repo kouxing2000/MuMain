@@ -33,3 +33,8 @@ enum GUILD_RELATIONSHIP
     GR_RIVAL = 0x02,
     GR_RIVALUNION = 0x08
 };
+
+inline bool IsRivalGuild(int guildRelationShip)
+{
+    return guildRelationShip == GR_RIVAL || guildRelationShip == GR_RIVALUNION;
+}

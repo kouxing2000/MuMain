@@ -20,6 +20,8 @@
 #include "World/GameMaps/GMHellas.h"
 #include "World/GameMaps/GM_Kanturu_3rd.h"
 #include "Render/Text/CUIRenderText.h"
+#include "Core/Input/KeyState.h"
+#include "Guild/GuildTypes.h"
 
 // DevEditor forward declarations (must be at global scope)
 #ifdef _EDITOR
@@ -147,15 +149,18 @@ bool mu::ui::window::CNameWindow::Update()
     return true;
 }
 
-// The chat shows the selected NPC's or player's name (every player's, for a GM observing) while this keeps its tag.
+// The chat shows the selected NPC's or player's name (every player's, for a GM observing; every rival's, while the
+// control key is held to attack one) while this keeps its tag.
 void mu::ui::window::CNameWindow::RefreshNameTags()
 {
-    if (g_bGMObservation == true)
+    const bool showsRivals = Core::Input::IsKeyDown(VK_CONTROL) && !gMapManager.InChaosCastle();
+    if (g_bGMObservation == true || showsRivals)
     {
         for (int i = 0; i < MAX_CHARACTERS_CLIENT; i++)
         {
             CHARACTER* c = &CharactersClient[i];
-            if (c->Object.Live && c->Object.Kind == KIND_PLAYER && IsShopTitleVisible(c) == false)
+            if (c->Object.Live && c->Object.Kind == KIND_PLAYER && IsShopTitleVisible(c) == false
+                && (g_bGMObservation == true || (c->Dead == 0 && IsRivalGuild(c->GuildRelationShip))))
             {
                 UI::Chat::CreateChat(c->ID, L"", c);
             }

@@ -272,6 +272,11 @@ void RenderBoolean(int x, int y, CHAT* c)
     {
         g_pRenderText->SetTextColor(100, 250, 250, 255);
     }
+    else if (c->Owner->GuildRelationShip == GR_RIVAL || c->Owner->GuildRelationShip == GR_RIVALUNION)
+    {
+        // The name of an enemy looks like its guild, so that it stands out in a crowd.
+        g_pRenderText->SetTextColor(GetGuildRelationShipTextColor(c->Owner->GuildRelationShip));
+    }
     else
     {
         SetPlayerColor(c->Color);
