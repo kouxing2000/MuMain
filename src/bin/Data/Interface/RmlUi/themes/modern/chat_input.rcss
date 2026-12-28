@@ -1,8 +1,31 @@
 /* Modern theme for CChatInputBox. Geometry is identical to legacy's and traced to native's own
    constants there -- see legacy/chat_input.rcss rather than repeating the derivation. What differs
-   is that this theme draws no sprite art at all: legacy's background bitmap carries every button's
-   OFF state, so an unlit button is invisible-but-present there, whereas here each button needs a
-   visible resting state of its own. */
+   is that this theme draws its own panel instead of the background bitmap, which carries every
+   button's OFF state in legacy. So each button cuts its own resting state out of that bitmap here. */
+
+@spritesheet cib-back-sheet {
+	src: "../../../newui_chat_back.jpg";
+	cib-normal-off: 0px 0px 27px 26px;
+	cib-party-off: 27px 0px 27px 26px;
+	cib-guild-off: 54px 0px 27px 26px;
+	cib-gens-off: 81px 0px 27px 26px;
+	cib-whisper-off: 114px 0px 27px 26px;
+	cib-system-off: 141px 0px 27px 26px;
+	cib-chatlog-off: 168px 0px 27px 26px;
+	cib-frame-off: 201px 0px 27px 26px;
+	cib-size-off: 228px 0px 27px 26px;
+	cib-alpha-off: 255px 0px 27px 26px;
+}
+@spritesheet cib-normal-sheet { src: "../../../newui_chat_normal_on.jpg"; cib-normal-on: 0px 0px 27px 26px; }
+@spritesheet cib-party-sheet { src: "../../../newui_chat_party_on.jpg"; cib-party-on: 0px 0px 27px 26px; }
+@spritesheet cib-guild-sheet { src: "../../../newui_chat_guild_on.jpg"; cib-guild-on: 0px 0px 27px 26px; }
+@spritesheet cib-gens-sheet { src: "../../../newui_chat_gens_on.jpg"; cib-gens-on: 0px 0px 27px 26px; }
+@spritesheet cib-whisper-sheet { src: "../../../newui_chat_whisper_on.jpg"; cib-whisper-on: 0px 0px 27px 26px; }
+@spritesheet cib-system-sheet { src: "../../../newui_chat_system_on.jpg"; cib-system-on: 0px 0px 27px 26px; }
+@spritesheet cib-chatlog-sheet { src: "../../../newui_chat_chat_on.jpg"; cib-chatlog-on: 0px 0px 27px 26px; }
+@spritesheet cib-frame-sheet { src: "../../../newui_chat_frame_on.jpg"; cib-frame-on: 0px 0px 27px 26px; }
+@spritesheet cib-size-sheet { src: "../../../newui_chat_btn_size.jpg"; cib-size-on: 0px 0px 27px 26px; }
+@spritesheet cib-alpha-sheet { src: "../../../newui_chat_btn_alpha.jpg"; cib-alpha-on: 0px 0px 27px 26px; }
 
 #panel.workspace-placed { bottom: auto; transform-origin: left top; }
 #panel {
@@ -20,32 +43,39 @@
 	pointer-events: auto;
 }
 
-/* Unlike legacy, the resting state is drawn here -- there is no background art underneath to
-   supply it. `.on` is the lit state, not the only state. */
+/* `.on` is the lit state, not the only state: the resting state is drawn here, too. The hit area
+   has the size of the pictures, so that they keep their pixels. */
 .cib-btn {
 	position: absolute;
-	top: 3dp;
-	width: 24dp;
-	height: 20dp;
-	background-color: token(metal-rail-dark);
-	border-radius: token(radius-sm)px;
+	top: 1dp;
+	width: 27dp;
+	height: 26dp;
 	pointer-events: auto;
 	cursor: pointer;
 }
-.cib-btn:hover { background-color: token(metal-edge); }
-.cib-btn.on { background-color: token(accent-gold); }
+.cib-btn:hover { filter: brightness(1.3); }
 .cib-btn:active { filter: brightness(0.75); }
 
-.cib-btn-normal  { left: 2dp; }
-.cib-btn-party   { left: 29dp; }
-.cib-btn-guild   { left: 56dp; }
-.cib-btn-gens    { left: 83dp; }
-.cib-btn-whisper { left: 116dp; }
-.cib-btn-system  { left: 143dp; }
-.cib-btn-chatlog { left: 170dp; }
-.cib-btn-frame   { left: 203dp; }
-.cib-btn-size    { left: 230dp; }
-.cib-btn-alpha   { left: 257dp; }
+.cib-btn-normal { left: 0; decorator: image(cib-normal-off); }
+.cib-btn-party { left: 27dp; decorator: image(cib-party-off); }
+.cib-btn-guild { left: 54dp; decorator: image(cib-guild-off); }
+.cib-btn-gens { left: 81dp; decorator: image(cib-gens-off); }
+.cib-btn-whisper { left: 114dp; decorator: image(cib-whisper-off); }
+.cib-btn-system { left: 141dp; decorator: image(cib-system-off); }
+.cib-btn-chatlog { left: 168dp; decorator: image(cib-chatlog-off); }
+.cib-btn-frame { left: 201dp; decorator: image(cib-frame-off); }
+.cib-btn-size { left: 228dp; decorator: image(cib-size-off); }
+.cib-btn-alpha { left: 255dp; decorator: image(cib-alpha-off); }
+.cib-btn-normal.on { decorator: image(cib-normal-on); }
+.cib-btn-party.on { decorator: image(cib-party-on); }
+.cib-btn-guild.on { decorator: image(cib-guild-on); }
+.cib-btn-gens.on { decorator: image(cib-gens-on); }
+.cib-btn-whisper.on { decorator: image(cib-whisper-on); }
+.cib-btn-system.on { decorator: image(cib-system-on); }
+.cib-btn-chatlog.on { decorator: image(cib-chatlog-on); }
+.cib-btn-frame.on { decorator: image(cib-frame-on); }
+.cib-btn-size.on { decorator: image(cib-size-on); }
+.cib-btn-alpha.on { decorator: image(cib-alpha-on); }
 
 .cib-whisper-field {
 	position: absolute;
