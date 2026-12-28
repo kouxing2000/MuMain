@@ -20,6 +20,7 @@
 #include "UI/Core/UIManager.h"
 #include "GameLogic/Items/ChangeRingManager.h"
 #include "GameLogic/Items/ItemCategories.h"
+#include "GameLogic/Items/JewelTargets.h"
 #include "World/MapInfra/PortalMgr.h"
 #include "GameLogic/Quests/CSQuest.h"
 #include "I18N/All.h"
@@ -32,11 +33,9 @@ namespace mu::ui::window
 namespace
 {
 // The lucky item potions, dropped like a jewel: +160 needs durability left on a lucky item, +161 no refinement.
+// On other items +161, the Jewel of Elevation, adds excellent options, and +160, the Jewel of Extension, replaces them.
 constexpr int LuckyItemDurabilityPotion = ITEM_POTION + 160;
 constexpr int LuckyItemRefinePotion = ITEM_POTION + 161;
-// Bless and Soul raise an item's level only below these.
-constexpr int BlessMaxTargetLevel = 6;
-constexpr int SoulMaxTargetLevel = 9;
 constexpr int FenrirFullDurability = 255;
 
 bool IsJewelType(const ITEM* pJewel)
@@ -106,12 +105,20 @@ bool JewelAppliesTo(const ITEM* pJewel, const ITEM* pItem)
     {
         return LuckyItemPotionAppliesTo(pJewel, pItem);
     }
+    if (pJewel->Type == LuckyItemRefinePotion)
+    {
+        return GameLogic::Items::CanBecomeExcellent(*pItem);
+    }
+    if (pJewel->Type == LuckyItemDurabilityPotion)
+    {
+        return GameLogic::Items::CanRerollExcellentOptions(*pItem);
+    }
     if (!IsJewelTarget(pItem))
     {
         return false;
     }
-    if ((pJewel->Type == ITEM_JEWEL_OF_BLESS && pItem->Level >= BlessMaxTargetLevel) ||
-        (pJewel->Type == ITEM_JEWEL_OF_SOUL && pItem->Level >= SoulMaxTargetLevel))
+    if ((pJewel->Type == ITEM_JEWEL_OF_BLESS && pItem->Level >= GameLogic::Items::BlessMaxTargetLevel) ||
+        (pJewel->Type == ITEM_JEWEL_OF_SOUL && pItem->Level >= GameLogic::Items::SoulMaxTargetLevel))
     {
         return false;
     }

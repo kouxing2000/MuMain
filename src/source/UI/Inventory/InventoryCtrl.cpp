@@ -15,6 +15,7 @@
 #include "World/MapInfra/MapManager.h"
 #include "GameLogic/Items/MixMgr.h"
 #include "GameLogic/Items/ItemCategories.h"
+#include "GameLogic/Items/JewelTargets.h"
 #include "UI/RmlBridge/RmlTooltip.h"
 #include "UI/Tooltip/LegacyTextListTooltip.h"
 
@@ -1094,6 +1095,14 @@ bool mu::ui::window::CInventoryCtrl::DropActsOn(ITEM* pPickItem, ITEM* pTargetIt
         if (pTargetItem->Jewel_Of_Harmony_Option != 0)
             bSuccess = true;
     }
+    else if (pPickItem->Type == ITEM_POTION + 161)
+    {
+        bSuccess = GameLogic::Items::CanBecomeExcellent(*pTargetItem);
+    }
+    else if (pPickItem->Type == ITEM_POTION + 160)
+    {
+        bSuccess = GameLogic::Items::CanRerollExcellentOptions(*pTargetItem);
+    }
 
     if (pPickItem->Type == ITEM_JEWEL_OF_BLESS && iType == ITEM_HORN_OF_FENRIR && iDurability != 255)
         bSuccess = true;
@@ -1791,12 +1800,12 @@ bool mu::ui::window::CInventoryCtrl::CanUpgradeItem(ITEM* pSourceItem, ITEM* pTa
         (pTargetItem->Type >= ITEM_WING && pTargetItem->Type <= ITEM_WINGS_OF_DARKNESS) ||
         (pTargetItem->Type >= ITEM_WING_OF_STORM && pTargetItem->Type <= ITEM_WING_OF_DIMENSION))
     {
-        if ((pSourceItem->Type == ITEM_JEWEL_OF_BLESS) && (iTargetLevel >= 0 && iTargetLevel <= 5))
+        if ((pSourceItem->Type == ITEM_JEWEL_OF_BLESS) && iTargetLevel < GameLogic::Items::BlessMaxTargetLevel)
         {
             return true;
         }
 
-        if ((pSourceItem->Type == ITEM_JEWEL_OF_SOUL) && (iTargetLevel >= 0 && iTargetLevel <= 8))
+        if ((pSourceItem->Type == ITEM_JEWEL_OF_SOUL) && iTargetLevel < GameLogic::Items::SoulMaxTargetLevel)
         {
             return true;
         }
