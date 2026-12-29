@@ -9263,6 +9263,9 @@ Vollbild stellt den Monitor auf die gewählte Auflösung um.</value>
   <data name="Warp resets %d" xml:space="preserve">
     <value>R %d</value>
   </data>
+  <data name="UnknownExcellentOptions" xml:space="preserve">
+    <value>Exzellente Optionen: ??? (1 bis 3 zufällige beim Kauf)</value>
+  </data>
   <data name="LookAtEquipment" xml:space="preserve">
     <value>Ausrüstung</value>
   </data>

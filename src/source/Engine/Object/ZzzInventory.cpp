@@ -1092,6 +1092,12 @@ WORD CalcMaxDurability(const ITEM* ip, ITEM_ATTRIBUTE* p, int Level)
     return  maxDurability;
 }
 
+static bool IsExcellentOptionSlot(const ITEM& item, int slot)
+{
+    const std::optional<GameLogic::Items::SlotOption> slotOption = GameLogic::Items::FindSlotOption(item, slot);
+    return slotOption && slotOption->definition->type == Data::Items::ItemOptionType::Excellent;
+}
+
 std::optional<int> WriteDefinitionOptionLines(const ITEM& item, int slot, int textNum, int rowLimit)
 {
     const std::optional<GameLogic::Items::SlotOption> slotOption = GameLogic::Items::FindSlotOption(item, slot);
@@ -2204,8 +2210,24 @@ static ItemTooltipBuild BuildItemTooltipText(const ITEM* ip, bool Sell, int Inve
     TextNum = g_csItemOption.RenderDefaultOptionText(ip, TextNum);
 
     int iMana;
+    bool unknownOptionsWritten = false;
     for (int i = 0; i < ip->SpecialNum; i++)
     {
+        // The server decides about the excellent options when the item is bought, the ones of the shop's item are only
+        // for its price.
+        if (Sell && IsExcellentOptionSlot(*ip, i))
+        {
+            if (!unknownOptionsWritten)
+            {
+                mu_swprintf(TextList[TextNum], L"%ls", I18N::Game::UnknownExcellentOptions);
+                TextListColor[TextNum] = TEXT_COLOR_BLUE;
+                TextBold[TextNum] = false;
+                TextNum++;
+                unknownOptionsWritten = true;
+            }
+            continue;
+        }
+
         if (const std::optional<int> rows = WriteDefinitionOptionLines(*ip, i, TextNum, MaxTextListRows))
         {
             TextNum += *rows;

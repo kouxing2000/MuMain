@@ -9690,6 +9690,9 @@ Fullscreen changes the monitor to the chosen resolution.</value>
   <data name="Warp resets %d" xml:space="preserve">
     <value>R %d</value>
   </data>
+  <data name="UnknownExcellentOptions" xml:space="preserve">
+    <value>Excellent options: ??? (1 to 3 random ones when you buy it)</value>
+  </data>
   <data name="LookAtEquipment" xml:space="preserve">
     <value>Equipment</value>
   </data>

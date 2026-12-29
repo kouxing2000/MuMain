@@ -9572,6 +9572,9 @@ Pełny ekran przełącza monitor na wybraną rozdzielczość.</value>
   <data name="Warp resets %d" xml:space="preserve">
     <value>R %d</value>
   </data>
+  <data name="UnknownExcellentOptions" xml:space="preserve">
+    <value>Opcje doskonałe: ??? (od 1 do 3 losowych przy zakupie)</value>
+  </data>
   <data name="LookAtEquipment" xml:space="preserve">
     <value>Ekwipunek</value>
   </data>
