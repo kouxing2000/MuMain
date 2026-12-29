@@ -422,6 +422,19 @@ int64_t ItemValue(const ITEM* ip, int goldType)
             break;
         }
     }
+    // The steps and the precision are the ones of the server. Levels above the fourth don't raise the price.
+    const auto addOptionPrice = [&Gold](int optionLevel)
+    {
+        if (optionLevel == 1)
+        {
+            Gold += static_cast<int64_t>(Gold * 0.6);
+        }
+        else if (optionLevel > 1)
+        {
+            Gold += static_cast<int64_t>(Gold * 0.7 * (1 << (std::min<int>(optionLevel, 4) - 1)));
+        }
+    };
+
     // A merchant pays only for the first six levels, and neither for the base price nor for the additional option of wings, as on the server.
     const bool isSold = goldType == 1;
     const int pricedLevel = isSold ? std::min<int>(Level, 6) : Level;
@@ -623,7 +636,7 @@ int64_t ItemValue(const ITEM* ip, int goldType)
     }
     else if (ip->Type == ITEM_DEVILS_INVITATION)
     {
-        int iValue[8] = { 120000, 60000, 84000, 120000, 180000, 240000, 300000, 180000 };
+        int iValue[8] = { 120000, 60000, 84000, 120000, 180000, 240000, 300000, 360000 };
         Gold = iValue[std::min<int>(std::max<int>(0, Level), 7)];
     }
     else if (ip->Type == ITEM_OLD_SCROLL || ip->Type == ITEM_ILLUSION_SORCERER_COVENANT || ip->Type == ITEM_SCROLL_OF_BLOOD)
@@ -644,7 +657,7 @@ int64_t ItemValue(const ITEM* ip, int goldType)
         || GameLogic::Items::IsThirdClassQuestItem(ip)
         )
     {
-        Gold = 9000;
+        Gold = Level2 * Level2 * (Level2 + 40) / 8 + 100;
     }
     else if (ip->Type == ITEM_ALE && Level == 1)
     {
@@ -763,13 +776,17 @@ int64_t ItemValue(const ITEM* ip, int goldType)
                 Gold = Gold / 3;
                 Gold = Gold / 10 * 10;
             }
+            else if (Gold >= 1000)
+            {
+                Gold = Gold / 100 * 100;
+            }
             return (int64_t)Gold;
         }
     }
     else if (ip->Type == ITEM_WIZARDS_RING)
     {
         if (Level == 0)
-            Gold = 3000;
+            Gold = 30000;
         else if (Level == 1)
             Gold = 0;
     }
@@ -866,6 +883,7 @@ int64_t ItemValue(const ITEM* ip, int goldType)
             case AT_SKILL_BEAST_UPPERCUT:
             case AT_SKILL_BEAST_UPPERCUT_STR:
             case AT_SKILL_BEAST_UPPERCUT_MASTERY:
+            case AT_SKILL_PHOENIX_SHOT:
                 Gold += (long long)((double)Gold * 1.5f);
                 break;
             case AT_IMPROVE_DAMAGE:
@@ -878,45 +896,11 @@ int64_t ItemValue(const ITEM* ip, int goldType)
                     break;
                 }
 
-                if ((Type == 12 && ip->Type <= ITEM_WINGS_OF_DARKNESS)
-
-                    || (ip->Type >= ITEM_WING_OF_STORM && ip->Type <= ITEM_WING_OF_DIMENSION)
-                    || (ip->Type >= ITEM_CAPE_OF_FIGHTER && ip->Type <= ITEM_CAPE_OF_OVERRULE)
-                    )    //  날개.
-                {
-                    int iOption = ip->SpecialValue[i];
-                    if (AT_LIFE_REGENERATION == ip->Special[i])
-                    {
-                        iOption *= 4;
-                    }
-                    // Levels above the fourth don't raise the price, as on the server.
-                    switch (std::min<int>(iOption, 16))
-                    {
-                    case 4:Gold += (int64_t)((double)Gold * 6 / 10); break;
-                    case 8:Gold += (int64_t)((double)Gold * 14 / 10); break;
-                    case 12:Gold += (int64_t)((double)Gold * 28 / 10); break;
-                    case 16:Gold += (int64_t)((double)Gold * 56 / 10); break;
-                    }
-                }
-                else
-                {
-                    switch (std::min<int>(ip->SpecialValue[i], 16))
-                    {
-                    case 4:Gold += (int64_t)((double)Gold * 6 / 10); break;
-                    case 8:Gold += (int64_t)((double)Gold * 14 / 10); break;
-                    case 12:Gold += (int64_t)((double)Gold * 28 / 10); break;
-                    case 16:Gold += (int64_t)((double)Gold * 56 / 10); break;
-                    }
-                }
+                // The health recovery of wings is a percentage which rises by one per level, everything else rises by four.
+                addOptionPrice(isWing && ip->Special[i] == AT_LIFE_REGENERATION ? ip->SpecialValue[i] : ip->SpecialValue[i] / 4);
                 break;
             case AT_IMPROVE_BLOCKING:
-                switch (std::min<int>(ip->SpecialValue[i], 20))
-                {
-                case 5:Gold += (int64_t)((double)Gold * 6 / 10); break;
-                case 10:Gold += (int64_t)((double)Gold * 14 / 10); break;
-                case 15:Gold += (int64_t)((double)Gold * 28 / 10); break;
-                case 20:Gold += (int64_t)((double)Gold * 56 / 10); break;
-                }
+                addOptionPrice(ip->SpecialValue[i] / 5);
                 break;
             case AT_LUCK:
                 Gold += (int64_t)((double)Gold * 25 / 100);
@@ -952,7 +936,6 @@ int64_t ItemValue(const ITEM* ip, int goldType)
                 break;
             }
         }
-        Gold += g_SocketItemMgr.CalcSocketBonusItemValue(ip, Gold);
     }
     Gold = std::min<int64_t>(Gold, 3000000000LL);
 
@@ -1043,9 +1026,9 @@ int64_t ItemValue(const ITEM* ip, int goldType)
         break;
     }
 
-    if (ip->Type == ITEM_TRANSFORMATION_RING || ip->Type == ITEM_WIZARDS_RING || ip->Type == ITEM_ARMOR_OF_GUARDSMAN)
+    if (ip->Type == ITEM_ARMOR_OF_GUARDSMAN)
         goto EXIT_CALCULATE;
-    if (GameLogic::Items::IsAmmunition(ip) || ip->Type >= ITEM_POTION)
+    if (ip->Type >= ITEM_POTION)
         goto EXIT_CALCULATE;
     if (ip->Type >= ITEM_ORB_OF_TWISTING_SLASH && ip->Type <= ITEM_ORB_OF_DEATH_STAB)
         goto EXIT_CALCULATE;
@@ -1108,13 +1091,14 @@ int64_t ItemValue(const ITEM* ip, int goldType)
         goto EXIT_CALCULATE;
     }
 
-    if (goldType == 1 && !(ip->Type >= ITEM_SPLINTER_OF_ARMOR && ip->Type <= ITEM_HORN_OF_FENRIR))
+    // As on the server, only an item which can wear out is worth less when it's worn.
+    if (goldType == 1 && (p->Durability > 1 || p->MagicDur > 1) && !(ip->Type >= ITEM_SPLINTER_OF_ARMOR && ip->Type <= ITEM_BROKEN_HORN))
     {
         //        wchar_t Text[100];
                 //int repairGold = ConvertRepairGold(Gold,ip->Durability, p->Durability, ip->Type, Text);
         DWORD maxDurability = CalcMaxDurability(ip, p, Level);
         float persent = 1.f - ((float)ip->Durability / (float)maxDurability);
-        auto repairGold = (DWORD)(Gold * 0.6f * persent);
+        auto repairGold = static_cast<int64_t>(Gold * 0.6 * persent);
 
         if (ip->Type == ITEM_SPIRIT)
             repairGold = 0;
