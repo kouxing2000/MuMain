@@ -104,6 +104,34 @@ int SeparateTextIntoLines(const wchar_t* lpszText, wchar_t* lpszSeparated, int i
     return iMaxLine;
 }
 
+size_t FindLineBreak(const std::wstring& prefix, const std::wstring& text, int maxWidth,
+                     const MeasureTextWidth& measureWidth)
+{
+    const auto fits = [&](size_t length) {
+        const std::wstring line = prefix + text.substr(0, length);
+        return measureWidth(line.c_str(), line.length()) <= maxWidth;
+    };
+
+    size_t length = text.length();
+    while (length > 0 && !fits(length))
+    {
+        length--;
+    }
+    if (length == text.length())
+    {
+        return length;
+    }
+
+    for (size_t breakAt = length; breakAt > 0; breakAt--)
+    {
+        if (text[breakAt] == L' ' || text[breakAt - 1] == L' ' || CanBreakBetween(text[breakAt - 1], text[breakAt]))
+        {
+            return breakAt;
+        }
+    }
+    return length;
+}
+
 namespace
 {
 // Drops the spaces a line ends with, so that they don't count against the

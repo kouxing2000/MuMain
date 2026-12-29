@@ -363,3 +363,47 @@ TEST_CASE("break between: never in front of closing or behind opening punctuatio
     CHECK_FALSE(CanBreakBetween(L'a', L'b'));
     CHECK_FALSE(CanBreakBetween(L'你', L' '));
 }
+
+// Wide characters take two units, like in the fonts of the game.
+static MeasureTextWidth TwoUnitsPerWideCharacter()
+{
+    return [](const wchar_t* text, size_t length) {
+        int width = 0;
+        for (size_t i = 0; i < length; i++)
+        {
+            width += IsFullWidthCharacter(text[i]) ? 2 : 1;
+        }
+        return width;
+    };
+}
+
+TEST_CASE("line break: a text which fits stays whole")
+{
+    CHECK(FindLineBreak(L"Name : ", L"hello there", 18, TwoUnitsPerWideCharacter()) == 11);
+    CHECK(FindLineBreak(L"", L"", 18, TwoUnitsPerWideCharacter()) == 0);
+}
+
+TEST_CASE("line break: the prefix counts, and words stay whole")
+{
+    CHECK(FindLineBreak(L"", L"hello there", 10, TwoUnitsPerWideCharacter()) == 6);
+    CHECK(FindLineBreak(L"Name : ", L"hello there you", 18, TwoUnitsPerWideCharacter()) == 11);
+    CHECK(FindLineBreak(L"Name : ", L"hello there you", 17, TwoUnitsPerWideCharacter()) == 6);
+}
+
+TEST_CASE("line break: chinese is broken where the line is full, even when there is an early space")
+{
+    const std::wstring text = L"\x7A33\x4F4F \x73B0\x5728\x6709\x76FE\x6709\x7FFC"; // two characters, a space and six more
+    CHECK(FindLineBreak(L"", text, 11, TwoUnitsPerWideCharacter()) == 6);
+}
+
+TEST_CASE("line break: closing punctuation stays with the text before it")
+{
+    const std::wstring text = L"\x7A33\x4F4F\x73B0\xFF0C\x5728"; // three characters, a comma and one more
+    CHECK(FindLineBreak(L"", text, 6, TwoUnitsPerWideCharacter()) == 2);
+}
+
+TEST_CASE("line break: a word wider than the line is broken inside, and nothing fits beside a too long prefix")
+{
+    CHECK(FindLineBreak(L"", L"abcdefghij", 4, TwoUnitsPerWideCharacter()) == 4);
+    CHECK(FindLineBreak(L"Name : ", L"hello", 5, TwoUnitsPerWideCharacter()) == 0);
+}

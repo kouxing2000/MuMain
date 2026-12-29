@@ -24,6 +24,8 @@
 #include "Render/Text/CUIRenderText.h"
 #include <RmlUi/Core/ElementDocument.h>
 #include <RmlUi/Core/Element.h>
+#include <RmlUi/Core/ElementUtilities.h>
+#include "Core/Text/TextLineWrap.h"
 
 using namespace SEASON3B;
 using namespace mu::ui::window;
@@ -154,7 +156,8 @@ void mu::ui::window::CChatLogWindow::ProcessAddText(const type_string& strID, co
     }
 
     int nScrollLines = 0;
-    if (strText.size() >= 20)
+    // Shorter ones fit on one line behind the longest name, also with wide characters.
+    if (strText.size() >= 15)
     {
         type_string	strText1, strText2;
         SeparateText(strID, strText, MsgType, strText1, strText2);
@@ -940,41 +943,34 @@ void mu::ui::window::CChatLogWindow::SeparateText(IN const type_string& strID, I
                                                  MESSAGE_TYPE MsgType, OUT type_string& strText1,
                                                  OUT type_string& strText2)
 {
-    g_pRenderText->SetFont(MsgType == TYPE_GM_MESSAGE ? g_hFontBold : g_hFont);
-    int max_first_line_size = CLIENT_WIDTH;
-    if (!strID.empty())
+    const type_string strIDPart = strID.empty() ? type_string() : strID + L" : ";
+
+    // Measured with the font RmlUi draws the lines with: the native one is narrower, and lines
+    // which fit by its measure were cut off at the edge of the window.
+    int maxWidth = CLIENT_WIDTH;
+    MeasureTextWidth measure = [](const wchar_t* text, size_t length)
+    { return static_cast<int>(g_pRenderText->MeasureText(text, static_cast<int>(length)).cx); };
+    Rml::Element* lines = m_RmlView.Document() ? m_RmlView.Document()->GetElementById("lines") : nullptr;
+    if (lines != nullptr && lines->GetOffsetWidth() > 0.0f && lines->GetFontFaceHandle() != 0)
     {
-        const type_string strIDPart = strID + L" : ";
-        max_first_line_size -= g_pRenderText->MeasureText(
-            strIDPart.c_str(), static_cast<int>(strIDPart.length())).cx;
+        // The padding and the accent of a line, and the scrollbar, which comes and goes with the frame.
+        constexpr float LINE_EDGES_DP = 4.0f * 2.0f + 2.0f + 8.0f;
+        const float dpRatio = lines->GetContext()->GetDensityIndependentPixelRatio();
+        maxWidth = static_cast<int>(lines->GetOffsetWidth() - LINE_EDGES_DP * dpRatio);
+        measure = [lines](const wchar_t* text, size_t length)
+        { return Rml::ElementUtilities::GetStringWidth(lines, StringUtils::WideToNarrow(std::wstring(text, length).c_str())); };
     }
-
-    int required_size = g_pRenderText->MeasureText(strText.c_str(), static_cast<int>(strText.length())).cx;
-
-    if (required_size <= max_first_line_size)
+    else
     {
-        strText1 = strText;
-        strText2 = L"";
-        return;
+        g_pRenderText->SetFont(MsgType == TYPE_GM_MESSAGE ? g_hFontBold : g_hFont);
     }
+    if (MsgType == TYPE_GM_MESSAGE)
+        maxWidth -= maxWidth / 10; // These are bold, which is wider.
 
-    BOOL bSpaceExist = (strText.find_last_of(L" ") != std::wstring::npos) ? TRUE : FALSE;
-    int iLocToken = strText.length();
-
-    while ((required_size > max_first_line_size) && (iLocToken > -1))
-    {
-        iLocToken = (bSpaceExist) ? strText.find_last_of(L" ", iLocToken - 1) : iLocToken - 1;
-        if (iLocToken <= 0)
-        {
-            strText1.clear();
-            strText2 = strText;
-            return;
-        }
-        required_size = g_pRenderText->MeasureText(strText.c_str(), iLocToken).cx;
-    }
-
-    strText1 = strText.substr(0, iLocToken);
-    strText2 = strText.substr(iLocToken, strText.length() - iLocToken);
+    const size_t breakAt = FindLineBreak(strIDPart, strText, maxWidth, measure);
+    strText1 = strText.substr(0, breakAt);
+    const size_t next = strText.find_first_not_of(L' ', breakAt);
+    strText2 = next == type_string::npos ? type_string() : strText.substr(next);
 }
 
 bool mu::ui::window::CChatLogWindow::CheckFilterText(const type_string& strTestText)

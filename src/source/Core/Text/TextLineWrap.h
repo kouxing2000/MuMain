@@ -57,6 +57,21 @@ using MeasureTextWidth = std::function<int(const wchar_t* text, size_t length)>;
 std::vector<std::wstring> WrapTextToWidth(const std::wstring& text, int maxWidth, const MeasureTextWidth& measureWidth);
 
 /**
+ * @brief Tells how much of a text fits on a line which starts with a prefix, e.g. the name of who says it.
+ *
+ * The line is broken at a space or beside a CJK character, and where it doesn't
+ * fit anymore when there is no such place.
+ *
+ * @param prefix       What stands in front of the text on the same line. May be empty.
+ * @param text         Source string, without line breaks.
+ * @param maxWidth     The width the line may take, with the prefix.
+ * @param measureWidth Measures a piece of text.
+ * @return             The number of characters of the text for this line, 0 when not even one fits.
+ */
+size_t FindLineBreak(const std::wstring& prefix, const std::wstring& text, int maxWidth,
+                     const MeasureTextWidth& measureWidth);
+
+/**
  * @brief Splits Text into two parts near its midpoint at a space.
  * @param Text       Source string.
  * @param Text1      Receives the first part (up to maxLength, truncated).
