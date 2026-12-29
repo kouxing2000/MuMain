@@ -9275,4 +9275,13 @@ Vollbild stellt den Monitor auf die gewählte Auflösung um.</value>
   <data name="EquipmentLevelD" xml:space="preserve">
     <value>Ausrüstung, Level %d</value>
   </data>
+  <data name="MaximumLevelReached" xml:space="preserve">
+    <value>Du hast die höchste Stufe schon erreicht.</value>
+  </data>
+  <data name="MaximumMasterLevelReached" xml:space="preserve">
+    <value>Du hast die höchste Meisterstufe schon erreicht.</value>
+  </data>
+  <data name="MasterExperienceNeedsStrongerMonsters" xml:space="preserve">
+    <value>Für Meistererfahrung musst du stärkere Monster töten.</value>
+  </data>
 </root>

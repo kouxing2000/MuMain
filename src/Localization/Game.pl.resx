@@ -9584,4 +9584,13 @@ Pełny ekran przełącza monitor na wybraną rozdzielczość.</value>
   <data name="EquipmentLevelD" xml:space="preserve">
     <value>Ekwipunek, poziom %d</value>
   </data>
+  <data name="MaximumLevelReached" xml:space="preserve">
+    <value>Osiągnięto już maksymalny poziom.</value>
+  </data>
+  <data name="MaximumMasterLevelReached" xml:space="preserve">
+    <value>Osiągnięto już maksymalny poziom mistrzowski.</value>
+  </data>
+  <data name="MasterExperienceNeedsStrongerMonsters" xml:space="preserve">
+    <value>Aby zdobyć doświadczenie mistrzowskie, trzeba zabijać silniejsze potwory.</value>
+  </data>
 </root>
