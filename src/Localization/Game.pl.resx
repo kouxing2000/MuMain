@@ -9573,7 +9573,7 @@ Pełny ekran przełącza monitor na wybraną rozdzielczość.</value>
     <value>R %d</value>
   </data>
   <data name="UnknownExcellentOptions" xml:space="preserve">
-    <value>Opcje doskonałe: ??? (od 1 do 3 losowych przy zakupie)</value>
+    <value>Opcje doskonałe: ??? (od 3 do 6 losowych przy zakupie)</value>
   </data>
   <data name="LookAtEquipment" xml:space="preserve">
     <value>Ekwipunek</value>

@@ -9264,7 +9264,7 @@ Vollbild stellt den Monitor auf die gewählte Auflösung um.</value>
     <value>R %d</value>
   </data>
   <data name="UnknownExcellentOptions" xml:space="preserve">
-    <value>Exzellente Optionen: ??? (1 bis 3 zufällige beim Kauf)</value>
+    <value>Exzellente Optionen: ??? (3 bis 6 zufällige beim Kauf)</value>
   </data>
   <data name="LookAtEquipment" xml:space="preserve">
     <value>Ausrüstung</value>
