@@ -314,8 +314,15 @@ bool IsLiftedOnGround(int modelType)
 
 bool IsDrawnOnCharacterSkeleton(int modelType)
 {
-    return (modelType >= MODEL_HELM && modelType < MODEL_BOOTS + MAX_ITEM_INDEX) ||
-           FindArmorInventoryModel(modelType) != nullptr;
+    if ((modelType >= MODEL_HELM && modelType < MODEL_BOOTS + MAX_ITEM_INDEX) ||
+        FindArmorInventoryModel(modelType) != nullptr)
+    {
+        return true;
+    }
+    // Another item which looks like an armor, e.g. the unknown armor of a merchant. Its data say at which height
+    // of the body it is.
+    const ItemModelDefinition* model = FindItemModel(modelType);
+    return model != nullptr && model->inventory.bodyHeight != 0.0;
 }
 
 InventoryDisplay GetInventoryDisplay(int modelType)

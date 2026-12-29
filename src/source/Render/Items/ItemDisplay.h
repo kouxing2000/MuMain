@@ -86,7 +86,7 @@ constexpr int GetDrawnModel(int modelType, int level)
     return modelType;
 }
 
-// Armor is drawn on the character skeleton, like when it is worn.
+// Armor and items which look like one are drawn on the character skeleton, like when it is worn.
 bool IsDrawnOnCharacterSkeleton(int modelType);
 
 // How high a dropped item lies above the ground, and how much higher the
