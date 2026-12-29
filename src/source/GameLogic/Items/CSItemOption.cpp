@@ -1015,6 +1015,83 @@ void CSItemOption::CheckRenderOptionHelper(const wchar_t* FilterName)
     m_byRenderOptionList = static_cast<std::uint8_t>(setIndex + 1);
 }
 
+bool CSItemOption::IsPieceWorn(int type, std::uint8_t setNumber) const
+{
+    for (int slot = 0; slot < MAX_EQUIPMENT_INDEX; ++slot)
+    {
+        const ITEM* item = CharacterMachine->GetEffectiveEquipment(slot);
+        const int setTypeIndex = item->AncientDiscriminator - 1;
+        if (item->Type == type && item->Durability > 0 && setTypeIndex >= 0 && setTypeIndex < MAX_ITEM_SETS_PER_ITEM &&
+            m_ItemSetType[type].byOption[setTypeIndex] == setNumber)
+        {
+            return true;
+        }
+    }
+    return false;
+}
+
+std::vector<SET_PIECE> CSItemOption::GetSetPieces(std::uint8_t setNumber) const
+{
+    std::vector<SET_PIECE> pieces;
+    for (int type = 0; type < MAX_ITEM; ++type)
+    {
+        const auto& sets = m_ItemSetType[type].byOption;
+        if (std::ranges::find(sets, setNumber) != sets.end())
+        {
+            pieces.push_back({GetItemNameText(type, 0), IsPieceWorn(type, setNumber)});
+        }
+    }
+    return pieces;
+}
+
+int CSItemOption::RenderSetPieces(std::span<const SET_PIECE> pieces, int textNum)
+{
+    // Several names share a row, because the description of a set is long already.
+    constexpr int PiecesPerRow = 3;
+
+    const auto wornCount = std::ranges::count(pieces, true, &SET_PIECE::IsWorn);
+    mu_swprintf(TextList[textNum], I18N::Game::SetPiecesDWornD, static_cast<int>(pieces.size()),
+                static_cast<int>(wornCount));
+    TextListColor[textNum] = TEXT_COLOR_WHITE;
+    TextBold[textNum] = false;
+    textNum++;
+
+    for (const bool isWorn : {true, false})
+    {
+        std::wstring row;
+        int piecesInRow = 0;
+        const auto finishRow = [&]
+        {
+            if (piecesInRow == 0)
+            {
+                return;
+            }
+            mu_swprintf(TextList[textNum], L"%ls", row.c_str());
+            TextListColor[textNum] = isWorn ? TEXT_COLOR_GREEN : TEXT_COLOR_GRAY;
+            TextBold[textNum] = false;
+            textNum++;
+            row.clear();
+            piecesInRow = 0;
+        };
+
+        for (const SET_PIECE& piece : pieces)
+        {
+            if (piece.IsWorn != isWorn)
+            {
+                continue;
+            }
+            row.append(piecesInRow == 0 ? L"" : L", ").append(piece.Name);
+            if (++piecesInRow == PiecesPerRow)
+            {
+                finishRow();
+            }
+        }
+        finishRow();
+    }
+
+    return textNum;
+}
+
 int CSItemOption::RenderSetOptionListInItem(const ITEM* ip, int TextNum, bool bIsEquippedItem)
 {
     if (ip->AncientDiscriminator == 0)
@@ -1044,8 +1121,8 @@ int CSItemOption::RenderSetOptionListInItem(const ITEM* ip, int TextNum, bool bI
     TNum++;
 
     mu_swprintf(TextList[TNum], L"\n"); TNum++;
+    TNum = RenderSetPieces(GetSetPieces(m_bySelectedItemOption), TNum);
     mu_swprintf(TextList[TNum], L"\n"); TNum++;
-
 
     // By its number, because several sets can have the same name in a translation.
     const auto wornSets = std::span(m_SetSearchResult).first(m_SetSearchResultCount);

@@ -9578,6 +9578,9 @@ Pełny ekran przełącza monitor na wybraną rozdzielczość.</value>
   <data name="LookAtEquipment" xml:space="preserve">
     <value>Ekwipunek</value>
   </data>
+  <data name="SetPiecesDWornD" xml:space="preserve">
+    <value>Części: %d, założone: %d</value>
+  </data>
   <data name="EquipmentLevelD" xml:space="preserve">
     <value>Ekwipunek, poziom %d</value>
   </data>

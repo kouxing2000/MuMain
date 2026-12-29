@@ -9269,6 +9269,9 @@ Vollbild stellt den Monitor auf die gewählte Auflösung um.</value>
   <data name="LookAtEquipment" xml:space="preserve">
     <value>Ausrüstung</value>
   </data>
+  <data name="SetPiecesDWornD" xml:space="preserve">
+    <value>Teile: %d, angelegt: %d</value>
+  </data>
   <data name="EquipmentLevelD" xml:space="preserve">
     <value>Ausrüstung, Level %d</value>
   </data>

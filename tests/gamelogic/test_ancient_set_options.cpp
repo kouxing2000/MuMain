@@ -144,6 +144,23 @@ TEST_CASE("Set options 24 to 28 have no description, the others keep theirs [gam
     CHECK(CSItemOption::GetSetOptionFormat(0xFF) == nullptr);
 }
 
+TEST_CASE("A set's description names all of its pieces, the worn ones first [gamelogic][items][sets]")
+{
+    EnglishTextsScope english;
+    const std::vector<SET_PIECE> pieces{{L"Helm", false}, {L"Armor", true}, {L"Pants", false}, {L"Gloves", false},
+                                        {L"Boots", false}, {L"Ring", true}};
+    ClearTooltipRows();
+
+    REQUIRE(CSItemOption::RenderSetPieces(pieces, 1) == 5);
+
+    CHECK(std::wstring(TextList[1]) == L"Pieces: 6, worn: 2");
+    CHECK(std::wstring(TextList[2]) == L"Armor, Ring");
+    CHECK(TextListColor[2] == TEXT_COLOR_GREEN);
+    CHECK(std::wstring(TextList[3]) == L"Helm, Pants, Gloves");
+    CHECK(TextListColor[3] == TEXT_COLOR_GRAY);
+    CHECK(std::wstring(TextList[4]) == L"Boots");
+}
+
 TEST_CASE("The /SetName table shows each set option with its own value [gamelogic][items][sets]")
 {
     EnglishTextsScope english;

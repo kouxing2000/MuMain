@@ -8,6 +8,8 @@
 #include <cstdint>
 #include <map>
 #include <span>
+#include <string>
+#include <vector>
 
 struct tagITEM;
 typedef struct tagITEM ITEM;
@@ -91,6 +93,13 @@ struct SET_SEARCH_RESULT_OPT
     SET_OPTION SetOption[MAX_OPTIONS_PER_ITEM_SET];
 };
 
+// An item which belongs to a set, for the description of the set.
+struct SET_PIECE
+{
+    std::wstring Name;
+    bool IsWorn;
+};
+
 class CSItemOption : public Singleton<CSItemOption>
 {
 private:
@@ -128,6 +137,9 @@ private:
     void    AddStatsBySetOptions(std::uint16_t* Strength, std::uint16_t* Dexterity, std::uint16_t* Energy, std::uint16_t* Vitality, std::uint16_t* Charisma) const; //Adds the stats of the active ancient set options to the given pointers, without bonus options
 
     int AggregateOptionValue(int optionNumber) const;
+
+    bool IsPieceWorn(int type, std::uint8_t setNumber) const;
+    std::vector<SET_PIECE> GetSetPieces(std::uint8_t setNumber) const;
 
 
 public:
@@ -189,6 +201,9 @@ public:
     // old native version which also gated on its own m_bViewOptionList flag.
     // CMyInventory::SyncRmlModel() is the only caller.
     bool    BuildSetOptionTooltipModel(UI::Inventory::Tooltip::Model& outModel);
+
+    // Writes how many pieces a set has and which ones, the worn ones first, from row `textNum` on; the next free row.
+    static int RenderSetPieces(std::span<const SET_PIECE> pieces, int textNum);
 
     int     RenderSetOptionListInItem(const ITEM* ip, int TextNum, bool bIsEquippedItem = false);
 
