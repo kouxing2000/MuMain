@@ -43,7 +43,7 @@ bool IsJewelType(const ITEM* pJewel)
     return pJewel->Type == ITEM_JEWEL_OF_BLESS || pJewel->Type == ITEM_JEWEL_OF_SOUL ||
            pJewel->Type == ITEM_JEWEL_OF_LIFE || pJewel->Type == ITEM_JEWEL_OF_HARMONY ||
            GameLogic::Items::IsRefineStone(pJewel) || pJewel->Type == LuckyItemDurabilityPotion ||
-           pJewel->Type == LuckyItemRefinePotion;
+           pJewel->Type == LuckyItemRefinePotion || pJewel->Type == ITEM_JEWEL_OF_ANCIENTS;
 }
 
 // A Jewel of Bless on a worn Horn of Fenrir asks to repair it.
@@ -112,6 +112,10 @@ bool JewelAppliesTo(const ITEM* pJewel, const ITEM* pItem)
     if (pJewel->Type == LuckyItemDurabilityPotion)
     {
         return GameLogic::Items::CanRerollExcellentOptions(*pItem);
+    }
+    if (pJewel->Type == ITEM_JEWEL_OF_ANCIENTS)
+    {
+        return GameLogic::Items::CanBecomeAncient(*pItem);
     }
     if (!IsJewelTarget(pItem))
     {

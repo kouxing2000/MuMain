@@ -1103,6 +1103,10 @@ bool mu::ui::window::CInventoryCtrl::DropActsOn(ITEM* pPickItem, ITEM* pTargetIt
     {
         bSuccess = GameLogic::Items::CanRerollExcellentOptions(*pTargetItem);
     }
+    else if (pPickItem->Type == ITEM_JEWEL_OF_ANCIENTS)
+    {
+        bSuccess = GameLogic::Items::CanBecomeAncient(*pTargetItem);
+    }
 
     if (pPickItem->Type == ITEM_JEWEL_OF_BLESS && iType == ITEM_HORN_OF_FENRIR && iDurability != 255)
         bSuccess = true;

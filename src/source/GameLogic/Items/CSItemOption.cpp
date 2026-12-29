@@ -279,6 +279,12 @@ std::uint8_t CSItemOption::IsChangeSetItem(const int Type, const int SubType)
     return itemSType.byOption[SubType] == EMPTY_OPTION ? 0 : static_cast<std::uint8_t>(SubType + 1);
 }
 
+bool CSItemOption::CanBelongToSet(int type) const
+{
+    const auto& sets = m_ItemSetType[type].byOption;
+    return std::any_of(sets.begin(), sets.end(), [](std::uint8_t set) { return set != EMPTY_OPTION && set != 0; });
+}
+
 std::uint16_t CSItemOption::GetMixItemLevel(const int Type) const
 {
     if (Type < 0) return 0;

@@ -144,6 +144,8 @@ public:
     bool OpenItemSetScript();
 
     std::uint8_t    IsChangeSetItem(const int Type, const int SubType = -1);
+    // Whether an item of this type can belong to an ancient set.
+    bool            CanBelongToSet(int type) const;
     std::uint16_t    GetMixItemLevel(const int Type) const;
     bool	GetSetItemName(wchar_t* strName, const int iType, const int setType) const;
 

@@ -12,6 +12,10 @@ namespace GameLogic::Items
     // options, but has none, and is neither ancient nor has sockets. The server decides the same.
     bool CanBecomeExcellent(const ITEM& item);
 
+    // Whether the Jewel of Ancients makes the item a part of an ancient set: an item which can belong to one,
+    // but does not, and is neither excellent nor has sockets. The server decides the same.
+    bool CanBecomeAncient(const ITEM& item);
+
     // Whether the Jewel of Extension replaces the excellent options of the item: only one which has some.
     bool CanRerollExcellentOptions(const ITEM& item);
 }
