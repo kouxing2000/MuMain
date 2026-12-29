@@ -28,7 +28,7 @@ int CSItemOption::BuildSetOptionTextList(const ITEM_SET_OPTION& setOption)
 
     mu_swprintf(TextList[TextNum], L"\n");
     TextNum++;
-    mu_swprintf(TextList[TextNum], L"%ls %ls %ls", setOption.strSetName, I18N::Game::Set, I18N::Game::ItemOptionInfo);
+    mu_swprintf(TextList[TextNum], L"%ls %ls", GetSetTitle(setOption.strSetName).c_str(), I18N::Game::ItemOptionInfo);
     TextListColor[TextNum] = TEXT_COLOR_YELLOW;
     TextNum++;
 

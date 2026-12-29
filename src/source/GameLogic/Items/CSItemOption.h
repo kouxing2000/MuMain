@@ -148,6 +148,8 @@ public:
     bool            CanBelongToSet(int type) const;
     std::uint16_t    GetMixItemLevel(const int Type) const;
     bool	GetSetItemName(wchar_t* strName, const int iType, const int setType) const;
+    // The name with the word for a set after it, unless a translated name already ends with this word.
+    static std::wstring GetSetTitle(const wchar_t* setName);
 
     // The active set options' value of an AT_SET_OPTION_* effect, added up over the worn sets.
     int GetSetOptionValue(int Special) const;

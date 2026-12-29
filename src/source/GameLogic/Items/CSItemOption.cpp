@@ -319,6 +319,16 @@ bool CSItemOption::GetSetItemName(wchar_t* strName, const int iType, const int s
 }
 
 
+std::wstring CSItemOption::GetSetTitle(const wchar_t* setName)
+{
+    std::wstring title = setName;
+    if (!title.ends_with(I18N::Game::Set))
+    {
+        title.append(L" ").append(I18N::Game::Set);
+    }
+    return title;
+}
+
 void CSItemOption::checkItemType(SET_SEARCH_RESULT* optionList, const int iType, const int ancientDiscriminator) const
 {
     if (ancientDiscriminator <= 0)
@@ -867,7 +877,7 @@ bool CSItemOption::BuildSetOptionTooltipModel(UI::Inventory::Tooltip::Model& out
         const auto& set = m_SetSearchResult[i];
 
         // print set name:
-        mu_swprintf(TextList[TextNum], L"%ls %ls", set.SetName, I18N::Game::Set);
+        mu_swprintf(TextList[TextNum], L"%ls", GetSetTitle(set.SetName).c_str());
         TextListColor[TextNum] = TEXT_COLOR_YELLOW;
         TextBold[TextNum] = true;
         TextNum++;
@@ -1037,15 +1047,21 @@ int CSItemOption::RenderSetOptionListInItem(const ITEM* ip, int TextNum, bool bI
     mu_swprintf(TextList[TNum], L"\n"); TNum++;
 
 
-    for (int i = 0; i < m_SetSearchResultCount; i++)
+    // By its number, because several sets can have the same name in a translation.
+    const auto wornSets = std::span(m_SetSearchResult).first(m_SetSearchResultCount);
+    const auto wornSet = std::ranges::find(wornSets, m_bySelectedItemOption, &SET_SEARCH_RESULT_OPT::SetNumber);
+    if (wornSet != wornSets.end())
     {
-        const auto& set = m_SetSearchResult[i];
-        if (wcscmp(set.SetName, setOption.strSetName) == 0)
-        {
-            // Set Found.
-            TNum = RenderSetOptionList(set, TNum, bIsEquippedItem, true);
-            break;
-        }
+        TNum = RenderSetOptionList(*wornSet, TNum, bIsEquippedItem, true);
+    }
+    else
+    {
+        // The player doesn't wear the set, so all of its options are shown as inactive.
+        SET_SEARCH_RESULT_OPT set{};
+        set.CompleteSetItemCount = setOption.bySetItemCount;
+        AddSetOptions(set, setOption, gCharacterManager.GetBaseClass(Hero->Class),
+                      gCharacterManager.IsSecondClass(Hero->Class));
+        TNum = RenderSetOptionList(set, TNum, false, true);
     }
 
     mu_swprintf(TextList[TNum], L"\n"); TNum++;
