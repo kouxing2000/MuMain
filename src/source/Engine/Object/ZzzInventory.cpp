@@ -1865,7 +1865,8 @@ static ItemTooltipBuild BuildItemTooltipText(const ITEM* ip, bool Sell, int Inve
     const ItemTooltipName name = GetItemTooltipName(*ip, Level, values);
     const int Color = name.color;
 
-    if (g_pNewUISystem->IsVisible(mu::ui::window::INTERFACE_NPCSHOP) && !GameLogic::Items::IsSellingBan(ip))
+    // What the merchant sells has a price, even when he doesn't take it back.
+    if (g_pNewUISystem->IsVisible(mu::ui::window::INTERFACE_NPCSHOP) && (Sell || !GameLogic::Items::IsSellingBan(ip)))
     {
         wchar_t Text[100];
         {
