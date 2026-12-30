@@ -843,7 +843,7 @@ int64_t ItemValue(const ITEM* ip, int goldType)
             || ip->Type == ITEM_CAPE_OF_OVERRULE;
         if (isWing)
         {
-            Gold = (isSold ? 0LL : 40000000LL) + (40LL + Level2) * Level2 * Level2 * 11;
+            Gold = ((isSold ? 0LL : 40000000LL) + (40LL + Level2) * Level2 * Level2 * 11) / WingPriceDivisor;
         }
         else
         {
