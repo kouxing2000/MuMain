@@ -914,7 +914,7 @@ void CMixRecipes::EvaluateMixItems(int iNumMixItems, CMixItem* pMixItems)
         if (pMixItems[i].m_dwSpecialItem & RCP_SP_EXCELLENT) m_dwExcellentItemValue += pMixItems[i].m_dwMixValue;
         if (pMixItems[i].m_bIsEquipment == TRUE) m_dwEquipmentItemValue += pMixItems[i].m_dwMixValue;
         // The chance depends on the original price of the wings, which is limited to 3 billion.
-        if (pMixItems[i].m_bIsWing == TRUE) m_dwWingItemValue += std::min<DWORD>(pMixItems[i].m_dwMixValue, 3000000000u / WingPriceDivisor) * WingPriceDivisor;
+        if (pMixItems[i].m_bIsWing == TRUE) m_dwWingItemValue += std::min<DWORD>(pMixItems[i].m_dwMixValue, 3000000000u / FirstWingPriceDivisor) * FirstWingPriceDivisor;
         if (pMixItems[i].m_dwSpecialItem & RCP_SP_SETITEM) m_dwSetItemValue += pMixItems[i].m_dwMixValue;
         if (pMixItems[i].m_bIsJewelItem == FALSE) m_dwTotalNonJewelItemValue += pMixItems[i].m_dwMixValue;
         m_dwTotalItemValue += pMixItems[i].m_dwMixValue;

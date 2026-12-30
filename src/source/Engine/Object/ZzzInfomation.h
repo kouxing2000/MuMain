@@ -20,8 +20,10 @@ extern ITEM_ATTRIBUTE* ItemAttribute;
 extern ActionSkillType GetSkillByBook(int Type);
 void SetItemAttributes(ITEM* ip);
 extern float CalcDurabilityPercent(BYTE dur, BYTE maxDur, int Level, int excellentFlags, int ancientDiscriminator = 0);
-// Wings cost a tenth of the original price, as the settings of the server say.
-inline constexpr int WingPriceDivisor = 10;
+// The original price of the wings is divided by these numbers, as the settings of the server say.
+inline constexpr int FirstWingPriceDivisor = 44;
+inline constexpr int SecondWingPriceDivisor = 28;
+inline constexpr int ThirdWingPriceDivisor = 10;
 extern int64_t ItemValue(const ITEM* ip, int goldType = 1);
 
 // The monster's name from the monster list; "()" for a number without an entry.

@@ -380,6 +380,15 @@ int64_t ItemValue(const ITEM* ip, int goldType)
 
     int64_t Gold = 0;
 
+    // As on the server, only an item which can wear out is worth less when it's worn.
+    const auto reduceByWear = [&Gold, ip, p]()
+    {
+        const DWORD maxDurability = CalcMaxDurability(ip, p, ip->Level);
+        const float percent = 1.f - ((float)ip->Durability / (float)maxDurability);
+        Gold -= static_cast<int64_t>(Gold * 0.6 * percent);
+    };
+    const bool canWearOut = p->Durability > 1 || p->MagicDur > 1;
+
     if (p->iZen != 0)
     {
         Gold = p->iZen;
@@ -387,6 +396,11 @@ int64_t ItemValue(const ITEM* ip, int goldType)
         if (goldType)
         {
             Gold = Gold / 3;
+        }
+
+        if (goldType == 1 && canWearOut && !GameLogic::Items::IsGambleItem(ip))
+        {
+            reduceByWear();
         }
 
         if (Gold >= 1000)
@@ -532,7 +546,7 @@ int64_t ItemValue(const ITEM* ip, int goldType)
         switch (Level)
         {
         case 0: Gold = 180000;  break;
-        case 1: Gold = 7500000; break;
+        case 1: Gold = 1000000; break;
         }
     }
     else if (ip->Type == ITEM_HORN_OF_DINORANT)
@@ -691,9 +705,14 @@ int64_t ItemValue(const ITEM* ip, int goldType)
     {
         switch (Level)
         {
-        case 0: Gold = (long long)900000 * ip->Durability; break;
-        case 1: Gold = (long long)450000 * ip->Durability; break;
+        case 0:
+        case 1: Gold = (long long)100000 * ip->Durability; break;
         }
+    }
+    else if (ip->Type == ITEM_ELITE_HEALING_POTION || ip->Type == ITEM_ELITE_MANA_POTION
+        || ip->Type == ITEM_MEDIUM_ELITE_HEALING_POTION || ip->Type == ITEM_ELITE_SD_POTION)
+    {
+        Gold = (long long)400 * ip->Durability;
     }
     else if (ip->Type == ITEM_CONTRACT_SUMMON)
     {
@@ -786,7 +805,7 @@ int64_t ItemValue(const ITEM* ip, int goldType)
     else if (ip->Type == ITEM_WIZARDS_RING)
     {
         if (Level == 0)
-            Gold = 30000;
+            Gold = 3000000;
         else if (Level == 1)
             Gold = 0;
     }
@@ -798,8 +817,8 @@ int64_t ItemValue(const ITEM* ip, int goldType)
     {
         switch (Level)
         {
-        case 0: Gold = 10000000 * 3; break;
-        case 1: Gold = 5000000 * 3;  break;
+        case 0: Gold = 1000000; break;
+        case 1: Gold = 500000;  break;
         }
     }
     else if (((Type == 12 && (ip->Type > ITEM_WINGS_OF_DARKNESS
@@ -843,7 +862,12 @@ int64_t ItemValue(const ITEM* ip, int goldType)
             || ip->Type == ITEM_CAPE_OF_OVERRULE;
         if (isWing)
         {
-            Gold = ((isSold ? 0LL : 40000000LL) + (40LL + Level2) * Level2 * Level2 * 11) / WingPriceDivisor;
+            int wingPriceDivisor = ThirdWingPriceDivisor;
+            if (ip->Type <= ITEM_WINGS_OF_SATAN || ip->Type == ITEM_WING_OF_CURSE)
+                wingPriceDivisor = FirstWingPriceDivisor;
+            else if (ip->Type <= ITEM_WINGS_OF_DARKNESS || ip->Type == ITEM_WINGS_OF_DESPAIR)
+                wingPriceDivisor = SecondWingPriceDivisor;
+            Gold = ((isSold ? 0LL : 40000000LL) + (40LL + Level2) * Level2 * Level2 * 11) / wingPriceDivisor;
         }
         else
         {
@@ -1091,19 +1115,9 @@ int64_t ItemValue(const ITEM* ip, int goldType)
         goto EXIT_CALCULATE;
     }
 
-    // As on the server, only an item which can wear out is worth less when it's worn.
-    if (goldType == 1 && (p->Durability > 1 || p->MagicDur > 1) && !(ip->Type >= ITEM_SPLINTER_OF_ARMOR && ip->Type <= ITEM_BROKEN_HORN))
+    if (goldType == 1 && canWearOut && ip->Type != ITEM_SPIRIT && !(ip->Type >= ITEM_SPLINTER_OF_ARMOR && ip->Type <= ITEM_BROKEN_HORN))
     {
-        //        wchar_t Text[100];
-                //int repairGold = ConvertRepairGold(Gold,ip->Durability, p->Durability, ip->Type, Text);
-        DWORD maxDurability = CalcMaxDurability(ip, p, Level);
-        float persent = 1.f - ((float)ip->Durability / (float)maxDurability);
-        auto repairGold = static_cast<int64_t>(Gold * 0.6 * persent);
-
-        if (ip->Type == ITEM_SPIRIT)
-            repairGold = 0;
-
-        Gold -= repairGold;
+        reduceByWear();
     }
 EXIT_CALCULATE:
 
