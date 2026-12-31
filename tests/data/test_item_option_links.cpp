@@ -442,6 +442,25 @@ TEST_CASE("The ancient bonus definitions are picked by attackType, not linked [d
     CHECK(HasIssue(issues, ItemDataIssueSeverity::Warning, "definitions[4].name"));
     CHECK(HasIssue(issues, ItemDataIssueSeverity::Warning, "definitions[5].name"));
 
+    // A set can have its own bonus, which is picked by the number in its name.
+    const ItemOptionDatabase ofSet({MakeLuck("luck"), MakeAncientBonus("ancientBonusStrength", "totalStrength"),
+                                    MakeAncientBonus("ancientBonusAgility", "totalAgility"),
+                                    MakeAncientBonus("ancientBonusEnergy", "totalEnergy"),
+                                    MakeAncientBonus("ancientBonusVitality", "totalVitality"),
+                                    MakeAncientBonus("ancientBonusSet50", "doubleDamageChance"),
+                                    MakeAncientBonus("ancientBonusSet64", "doubleDamageChance")},
+                                   MakeTexts());
+    CHECK(ofSet.FindAncientSetBonus(50) == 5);
+    CHECK(ofSet.FindAncientSetBonus(51) == ItemOptionDatabase::NoDefinition);
+    CHECK(ofSet.FindAncientSetBonus(64) == ItemOptionDatabase::NoDefinition);
+    CHECK(ofSet.FindAncientSetBonus(-1) == ItemOptionDatabase::NoDefinition);
+    CHECK(ofSet.GetEffect(5, 0).effect == NoItemOptionEffect);
+    issues.clear();
+    ValidateOptionDefinitionUse(std::vector<ItemDefinition>{MakeItem(0, 0, {"luck"})}, ofSet, issues);
+    // There is no set 64.
+    REQUIRE(issues.size() == 1);
+    CHECK(HasIssue(issues, ItemDataIssueSeverity::Warning, "definitions[5].name"));
+
     // A name of another type, or none, leaves its attackType without a bonus.
     ItemOptionDefinition notBonus = MakeLuck("ancientBonusEnergy");
     const ItemOptionDatabase missing({MakeLuck("luck"), MakeAncientBonus("ancientBonusStrength", "totalStrength"),

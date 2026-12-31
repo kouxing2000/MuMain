@@ -22,6 +22,10 @@ namespace Data::Items
 constexpr std::array<std::string_view, 4> AncientBonusNames = {"ancientBonusStrength", "ancientBonusAgility",
                                                                "ancientBonusEnergy", "ancientBonusVitality"};
 
+// The name of an ancient bonus definition for one set is this and the number of the set, e.g. "ancientBonusSet50".
+inline constexpr std::string_view AncientSetBonusPrefix = "ancientBonusSet";
+inline constexpr int AncientSetBonusCount = 64;
+
 // What the option files hold, as the editor changes and compares them: the definitions (each with its file), the
 // texts and the rules.
 struct ItemOptionFiles
@@ -98,6 +102,15 @@ public:
                    : NoDefinition;
     }
 
+    // The ancient bonus definition of all items of the set with this number, or NoDefinition: a set can have its own one,
+    // named AncientSetBonusPrefix and the number. It counts before the one of the item's attackType.
+    int FindAncientSetBonus(int setNumber) const
+    {
+        return setNumber >= 0 && setNumber < static_cast<int>(m_ancientSetBonuses.size())
+                   ? m_ancientSetBonuses[static_cast<size_t>(setNumber)]
+                   : NoDefinition;
+    }
+
     // The option rules; empty in the game, which reads only the items' lists.
     std::span<const OptionRule> GetRules() const
     {
@@ -133,6 +146,7 @@ private:
     }
 
     AncientBonuses m_ancientBonuses = NoAncientBonuses();
+    std::vector<int> m_ancientSetBonuses;
     ItemOptionTexts m_texts;
     std::vector<OptionRule> m_rules;
 };

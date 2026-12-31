@@ -71,6 +71,13 @@ ItemOptionDatabase::ItemOptionDatabase(std::vector<ItemOptionDefinition> definit
             m_ancientBonuses[attackType] = index;
         }
     }
+    for (int setNumber = 0; setNumber < AncientSetBonusCount; ++setNumber)
+    {
+        const int index = Find(std::string(AncientSetBonusPrefix) + std::to_string(setNumber));
+        const bool isBonus = index != NoDefinition &&
+                             m_definitions[static_cast<size_t>(index)].type == ItemOptionType::AncientBonus;
+        m_ancientSetBonuses.push_back(isBonus ? index : NoDefinition);
+    }
 }
 
 int ItemOptionDatabase::Find(std::string_view name) const

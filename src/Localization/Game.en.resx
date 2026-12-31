@@ -9702,6 +9702,9 @@ Fullscreen changes the monitor to the chosen resolution.</value>
   <data name="SetNeedsAnyDPieces" xml:space="preserve">
     <value>Any %d of them have all bonuses</value>
   </data>
+  <data name="JewelOfAncientsMakesS" xml:space="preserve">
+    <value>The Jewel of Ancients makes it: %ls</value>
+  </data>
   <data name="EquipmentLevelD" xml:space="preserve">
     <value>Equipment, level %d</value>
   </data>

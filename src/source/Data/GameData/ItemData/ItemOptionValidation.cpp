@@ -25,9 +25,17 @@ bool IsAncientType(ItemOptionType type)
     return type == ItemOptionType::AncientOption || type == ItemOptionType::AncientBonus;
 }
 
-// Whether an item's attackType picks the definition at `index` (ItemOptionDatabase::FindAncientBonus).
-bool IsPickedByAttackType(const ItemOptionDatabase& options, size_t index)
+// Whether an item's attackType (ItemOptionDatabase::FindAncientBonus) or its set (FindAncientSetBonus) picks the
+// definition at `index`.
+bool IsPickedAsAncientBonus(const ItemOptionDatabase& options, size_t index)
 {
+    for (int setNumber = 0; setNumber < AncientSetBonusCount; ++setNumber)
+    {
+        if (options.FindAncientSetBonus(setNumber) == static_cast<int>(index))
+        {
+            return true;
+        }
+    }
     for (int attackType = 1; attackType <= static_cast<int>(AncientBonusNames.size()); ++attackType)
     {
         if (options.FindAncientBonus(attackType) == static_cast<int>(index))
@@ -261,8 +269,8 @@ void ValidateOptionDefinitionUse(std::span<const ItemDefinition> items, const It
     const std::span<const ItemOptionDefinition> definitions = options.GetDefinitions();
     for (size_t index = 0; index < definitions.size(); ++index)
     {
-        // The item's attackType links the four ancient bonus definitions of AncientBonusNames.
-        if (!linked.contains(definitions[index].name) && !IsPickedByAttackType(options, index))
+        // The item's attackType links the four ancient bonus definitions of AncientBonusNames, and its set the one of the set.
+        if (!linked.contains(definitions[index].name) && !IsPickedAsAncientBonus(options, index))
         {
             issues.push_back({ItemDataIssueSeverity::Warning, DefinitionSource(definitions[index]),
                               ItemDataIssue::NoItem, ItemDataIssue::NoItem,

@@ -6,6 +6,7 @@
 #include "Data/GameData/ItemData/ItemDatabase.h"
 #include "Data/GameData/ItemData/ItemOptionEffects.h"
 #include "Engine/Object/ZzzInfomation.h"
+#include "GameLogic/Items/CSItemOption.h"
 #include "GameLogic/Items/ItemOptionSlots.h"
 
 #include <algorithm>
@@ -325,7 +326,11 @@ std::optional<AncientBonus> FindAncientBonus(const ITEM& item)
         return std::nullopt;
     }
     const Data::Items::ItemOptionDatabase& options = g_ItemDatabase.GetOptions();
-    const int index = options.FindAncientBonus(ItemAttribute[item.Type].AttType);
+    int index = options.FindAncientSetBonus(g_csItemOption.GetSetNumber(item.Type, item.AncientDiscriminator));
+    if (index == Data::Items::ItemOptionDatabase::NoDefinition)
+    {
+        index = options.FindAncientBonus(ItemAttribute[item.Type].AttType);
+    }
     if (index == Data::Items::ItemOptionDatabase::NoDefinition)
     {
         return std::nullopt;

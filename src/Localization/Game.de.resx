@@ -9275,6 +9275,9 @@ Vollbild stellt den Monitor auf die gewählte Auflösung um.</value>
   <data name="SetNeedsAnyDPieces" xml:space="preserve">
     <value>Beliebige %d davon haben alle Boni</value>
   </data>
+  <data name="JewelOfAncientsMakesS" xml:space="preserve">
+    <value>Das Juwel der Antike macht daraus: %ls</value>
+  </data>
   <data name="EquipmentLevelD" xml:space="preserve">
     <value>Ausrüstung, Level %d</value>
   </data>

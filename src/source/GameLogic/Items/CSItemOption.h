@@ -159,6 +159,8 @@ public:
     std::uint8_t    IsChangeSetItem(const int Type, const int SubType = -1);
     // To how many ancient sets an item of this type can belong.
     int             CountPossibleSets(int type) const;
+    // The number of the set to which an item with this discriminator belongs, or 0.
+    int             GetSetNumber(int type, int ancientDiscriminator) const;
     std::uint16_t    GetMixItemLevel(const int Type) const;
     bool	GetSetItemName(wchar_t* strName, const int iType, const int setType) const;
     // The name with the word for a set after it, unless a translated name already ends with this word.
@@ -181,7 +183,8 @@ public:
     static int GetMasteryBonus(const SET_SEARCH_RESULT_OPT& set, std::uint8_t masteryType);
 
     // Writes the item's ancient bonus lines from row TextNum on: the texts of its definition (GameLogic::Items::
-    // FindAncientBonus) and, for the elemental rings and pendants, "Increase Attribute Damage"; the next free row.
+    // FindAncientBonus) and, for the elemental rings and pendants with a bonus for a stat, "Increase Attribute Damage"; the
+    // next free row.
     static int     RenderDefaultOptionText(const ITEM* ip, int TextNum);
 
     // The format a set option's value is described with (`option` counts from
@@ -212,6 +215,9 @@ public:
     // Writes how many pieces a set has, how many have all options if these are fewer, and which ones, the worn ones first,
     // from row `textNum` on; the next free row.
     static int RenderSetPieces(std::span<const SET_PIECE> pieces, int neededPieces, int textNum);
+
+    // Writes into row `textNum` which sets the Jewel of Ancients can give the item, without the one it has; the next free row.
+    int     RenderPossibleSets(const ITEM& item, int textNum) const;
 
     int     RenderSetOptionListInItem(const ITEM* ip, int TextNum, bool bIsEquippedItem = false);
 

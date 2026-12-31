@@ -18,6 +18,8 @@
 #include "GameLogic/Skills/SkillManager.h"
 #include "GameLogic/Items/CSItemOption.h"
 #include "GameLogic/Items/ItemOptions.h"
+#include "GameLogic/Items/JewelTargets.h"
+#include "Data/GameData/ItemData/ItemOptionEffects.h"
 #include "I18N/All.h"
 #include "Render/Text/CUIRenderText.h"
 
@@ -283,6 +285,17 @@ int CSItemOption::CountPossibleSets(int type) const
 {
     return static_cast<int>(std::ranges::count_if(
         m_ItemSetType[type].byOption, [](std::uint8_t set) { return set != EMPTY_OPTION && set != 0; }));
+}
+
+int CSItemOption::GetSetNumber(int type, int ancientDiscriminator) const
+{
+    const auto& sets = m_ItemSetType[type].byOption;
+    if (ancientDiscriminator < 1 || ancientDiscriminator > static_cast<int>(std::size(sets)))
+    {
+        return 0;
+    }
+    const std::uint8_t set = sets[ancientDiscriminator - 1];
+    return set == EMPTY_OPTION ? 0 : set;
 }
 
 int CSItemOption::CountNeededPieces(const ITEM_SET_OPTION& setOption)
@@ -664,7 +677,7 @@ int CSItemOption::RenderDefaultOptionText(const ITEM* ip, int TextNum)
 {
     int TNum = TextNum;
     const std::optional<GameLogic::Items::AncientBonus> bonus = GameLogic::Items::FindAncientBonus(*ip);
-    // The elemental rings' and pendants' second line belongs to the bonus line: none without it.
+    // The elemental rings' and pendants' second line belongs to the bonus line of a stat: none without it.
     const int bonusRows = bonus ? WriteOptionLines(*bonus->option, bonus->value, TNum, MaxTextListRows) : 0;
     if (bonusRows > 0)
     {
@@ -673,7 +686,7 @@ int CSItemOption::RenderDefaultOptionText(const ITEM* ip, int TextNum)
         const bool elemental = (ip->Type >= ITEM_RING_OF_ICE && ip->Type <= ITEM_RING_OF_POISON) ||
                                (ip->Type >= ITEM_PENDANT_OF_LIGHTING && ip->Type <= ITEM_PENDANT_OF_FIRE) ||
                                (ip->Type >= ITEM_RING_OF_FIRE && ip->Type <= ITEM_PENDANT_OF_WATER);
-        if (elemental && TNum < MaxTextListRows)
+        if (elemental && bonus->effect != Data::Items::NoItemOptionEffect && TNum < MaxTextListRows)
         {
             mu_swprintf(TextList[TNum], I18N::Game::IncreaseAttributeDamage); // "Increase Attribute Damage"
             TextListColor[TNum] = TEXT_COLOR_BLUE;
@@ -1130,8 +1143,37 @@ int CSItemOption::RenderSetPieces(std::span<const SET_PIECE> pieces, int neededP
     return textNum;
 }
 
+int CSItemOption::RenderPossibleSets(const ITEM& item, int textNum) const
+{
+    if (!GameLogic::Items::CanBecomeAncient(item) || textNum >= MaxTextListRows)
+    {
+        return textNum;
+    }
+
+    const int currentSet = GetSetNumber(item.Type, item.AncientDiscriminator);
+    std::wstring names;
+    for (const std::uint8_t set : m_ItemSetType[item.Type].byOption)
+    {
+        if (set == EMPTY_OPTION || set == 0 || set == currentSet)
+        {
+            continue;
+        }
+        names.append(names.empty() ? L"" : L" / ").append(m_ItemSetOption[set].strSetName);
+    }
+    // A row is shorter than two names can be, and mu_swprintf doesn't know its size.
+    std::array<wchar_t, 512> line{};
+    mu_swprintf(line.data(), I18N::Game::JewelOfAncientsMakesS, names.c_str());
+    std::wcsncpy(TextList[textNum], line.data(), std::size(TextList[textNum]) - 1);
+    TextList[textNum][std::size(TextList[textNum]) - 1] = L'\0';
+    TextListColor[textNum] = TEXT_COLOR_WHITE;
+    TextBold[textNum] = false;
+    return textNum + 1;
+}
+
 int CSItemOption::RenderSetOptionListInItem(const ITEM* ip, int TextNum, bool bIsEquippedItem)
 {
+    TextNum = RenderPossibleSets(*ip, TextNum);
+
     if (ip->AncientDiscriminator == 0)
     {
         return TextNum;

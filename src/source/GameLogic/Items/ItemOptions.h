@@ -88,8 +88,8 @@ struct AncientBonus
     int value = 0;
 };
 
-// The item's ancient bonus when its ancient byte has a bonus level (ITEM::AncientBonusOption): of the definition its
-// attackType picks until the item sets link one (Data::Items::ItemOptionDatabase::FindAncientBonus); nothing without
-// a bonus level or such a definition.
+// The item's ancient bonus when its ancient byte has a bonus level (ITEM::AncientBonusOption): of the definition of its
+// set (Data::Items::ItemOptionDatabase::FindAncientSetBonus), else of the one its attackType picks (FindAncientBonus);
+// nothing without a bonus level or such a definition.
 std::optional<AncientBonus> FindAncientBonus(const ITEM& item);
 } // namespace GameLogic::Items
