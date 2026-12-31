@@ -98,6 +98,7 @@ struct SET_PIECE
 {
     std::wstring Name;
     bool IsWorn;
+    bool IsUsable; // The class of the hero can wear it.
 };
 
 class CSItemOption : public Singleton<CSItemOption>
@@ -156,8 +157,8 @@ public:
     bool OpenItemSetScript();
 
     std::uint8_t    IsChangeSetItem(const int Type, const int SubType = -1);
-    // Whether an item of this type can belong to an ancient set.
-    bool            CanBelongToSet(int type) const;
+    // To how many ancient sets an item of this type can belong.
+    int             CountPossibleSets(int type) const;
     std::uint16_t    GetMixItemLevel(const int Type) const;
     bool	GetSetItemName(wchar_t* strName, const int iType, const int setType) const;
     // The name with the word for a set after it, unless a translated name already ends with this word.
@@ -202,8 +203,15 @@ public:
     // CMyInventory::SyncRmlModel() is the only caller.
     bool    BuildSetOptionTooltipModel(UI::Inventory::Tooltip::Model& outModel);
 
-    // Writes how many pieces a set has and which ones, the worn ones first, from row `textNum` on; the next free row.
-    static int RenderSetPieces(std::span<const SET_PIECE> pieces, int textNum);
+    // How many pieces have all options of the set. It can have more pieces than that, e.g. when several classes share it.
+    static int CountNeededPieces(const ITEM_SET_OPTION& setOption);
+
+    // Leaves out the pieces of other classes, if the set has more than it needs and the hero can wear enough of them.
+    static std::vector<SET_PIECE> SelectSetPieces(std::vector<SET_PIECE> pieces, int neededPieces);
+
+    // Writes how many pieces a set has, how many have all options if these are fewer, and which ones, the worn ones first,
+    // from row `textNum` on; the next free row.
+    static int RenderSetPieces(std::span<const SET_PIECE> pieces, int neededPieces, int textNum);
 
     int     RenderSetOptionListInItem(const ITEM* ip, int TextNum, bool bIsEquippedItem = false);
 

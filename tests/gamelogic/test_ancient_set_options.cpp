@@ -147,11 +147,11 @@ TEST_CASE("Set options 24 to 28 have no description, the others keep theirs [gam
 TEST_CASE("A set's description names all of its pieces, the worn ones first [gamelogic][items][sets]")
 {
     EnglishTextsScope english;
-    const std::vector<SET_PIECE> pieces{{L"Helm", false}, {L"Armor", true}, {L"Pants", false}, {L"Gloves", false},
-                                        {L"Boots", false}, {L"Ring", true}};
+    const std::vector<SET_PIECE> pieces{{L"Helm", false, true}, {L"Armor", true, true}, {L"Pants", false, true},
+                                        {L"Gloves", false, true}, {L"Boots", false, true}, {L"Ring", true, true}};
     ClearTooltipRows();
 
-    REQUIRE(CSItemOption::RenderSetPieces(pieces, 1) == 5);
+    REQUIRE(CSItemOption::RenderSetPieces(pieces, 6, 1) == 5);
 
     CHECK(std::wstring(TextList[1]) == L"Pieces: 6, worn: 2");
     CHECK(std::wstring(TextList[2]) == L"Armor, Ring");
@@ -159,6 +159,39 @@ TEST_CASE("A set's description names all of its pieces, the worn ones first [gam
     CHECK(std::wstring(TextList[3]) == L"Helm, Pants, Gloves");
     CHECK(TextListColor[3] == TEXT_COLOR_GRAY);
     CHECK(std::wstring(TextList[4]) == L"Boots");
+}
+
+TEST_CASE("A set needs all pieces for its full options, or as many as it has standard options [gamelogic][items][sets]")
+{
+    ITEM_SET_OPTION set = EmptySet();
+    set.bySetItemCount = 21;
+    CHECK(CSItemOption::CountNeededPieces(set) == 2);
+    set.byStandardOption[0] = {15, 16};
+    CHECK(CSItemOption::CountNeededPieces(set) == 2);
+    set.byStandardOption[1] = {17, 18};
+    CHECK(CSItemOption::CountNeededPieces(set) == 3);
+    set.byFullOption[0] = 20;
+    CHECK(CSItemOption::CountNeededPieces(set) == 21);
+}
+
+TEST_CASE("A set which several classes share names only the pieces of the hero [gamelogic][items][sets]")
+{
+    EnglishTextsScope english;
+    const std::vector<SET_PIECE> pieces{{L"Gloves", true, true}, {L"Other gloves", false, false}, {L"Boots", false, true},
+                                        {L"Other boots", false, false}, {L"Ring", false, true}, {L"Pendant", true, true}};
+    const auto selected = CSItemOption::SelectSetPieces(pieces, 3);
+    ClearTooltipRows();
+
+    REQUIRE(CSItemOption::RenderSetPieces(selected, 3, 1) == 5);
+
+    CHECK(std::wstring(TextList[1]) == L"Pieces: 4, worn: 2");
+    CHECK(std::wstring(TextList[2]) == L"Any 3 of them have all bonuses");
+    CHECK(std::wstring(TextList[3]) == L"Gloves, Pendant");
+    CHECK(std::wstring(TextList[4]) == L"Boots, Ring");
+
+    // A set of another class keeps all of its pieces, and so does one which needs all of them.
+    CHECK(CSItemOption::SelectSetPieces(pieces, 5).size() == 6);
+    CHECK(CSItemOption::SelectSetPieces(pieces, 6).size() == 6);
 }
 
 TEST_CASE("The /SetName table shows each set option with its own value [gamelogic][items][sets]")

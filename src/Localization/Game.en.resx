@@ -9699,6 +9699,9 @@ Fullscreen changes the monitor to the chosen resolution.</value>
   <data name="SetPiecesDWornD" xml:space="preserve">
     <value>Pieces: %d, worn: %d</value>
   </data>
+  <data name="SetNeedsAnyDPieces" xml:space="preserve">
+    <value>Any %d of them have all bonuses</value>
+  </data>
   <data name="EquipmentLevelD" xml:space="preserve">
     <value>Equipment, level %d</value>
   </data>

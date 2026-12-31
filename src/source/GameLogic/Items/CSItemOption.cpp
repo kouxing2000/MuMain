@@ -279,10 +279,30 @@ std::uint8_t CSItemOption::IsChangeSetItem(const int Type, const int SubType)
     return itemSType.byOption[SubType] == EMPTY_OPTION ? 0 : static_cast<std::uint8_t>(SubType + 1);
 }
 
-bool CSItemOption::CanBelongToSet(int type) const
+int CSItemOption::CountPossibleSets(int type) const
 {
-    const auto& sets = m_ItemSetType[type].byOption;
-    return std::any_of(sets.begin(), sets.end(), [](std::uint8_t set) { return set != EMPTY_OPTION && set != 0; });
+    return static_cast<int>(std::ranges::count_if(
+        m_ItemSetType[type].byOption, [](std::uint8_t set) { return set != EMPTY_OPTION && set != 0; }));
+}
+
+int CSItemOption::CountNeededPieces(const ITEM_SET_OPTION& setOption)
+{
+    const auto isUsed = [](std::uint8_t option) { return option != EMPTY_OPTION; };
+    if (std::ranges::any_of(setOption.byFullOption, isUsed))
+    {
+        return setOption.bySetItemCount;
+    }
+
+    // Two pieces have the first standard options and the ext options, and each further one the next standard options.
+    int needed = 2;
+    for (int o = 0; o < MAX_ITEM_SET_STANDARD_OPTION_COUNT; ++o)
+    {
+        if (std::ranges::any_of(setOption.byStandardOption[o], isUsed))
+        {
+            needed = o + 2;
+        }
+    }
+    return std::min<int>(needed, setOption.bySetItemCount);
 }
 
 std::uint16_t CSItemOption::GetMixItemLevel(const int Type) const
@@ -1038,13 +1058,24 @@ std::vector<SET_PIECE> CSItemOption::GetSetPieces(std::uint8_t setNumber) const
         const auto& sets = m_ItemSetType[type].byOption;
         if (std::ranges::find(sets, setNumber) != sets.end())
         {
-            pieces.push_back({GetItemNameText(type, 0), IsPieceWorn(type, setNumber)});
+            pieces.push_back({GetItemNameText(type, 0), IsPieceWorn(type, setNumber),
+                              ItemAttribute[type].RequireClass[gCharacterManager.GetBaseClass(Hero->Class)] != 0});
         }
     }
     return pieces;
 }
 
-int CSItemOption::RenderSetPieces(std::span<const SET_PIECE> pieces, int textNum)
+std::vector<SET_PIECE> CSItemOption::SelectSetPieces(std::vector<SET_PIECE> pieces, int neededPieces)
+{
+    const auto usablePieces = std::ranges::count(pieces, true, &SET_PIECE::IsUsable);
+    if (neededPieces < static_cast<int>(pieces.size()) && usablePieces >= neededPieces)
+    {
+        std::erase_if(pieces, [](const SET_PIECE& piece) { return !piece.IsUsable; });
+    }
+    return pieces;
+}
+
+int CSItemOption::RenderSetPieces(std::span<const SET_PIECE> pieces, int neededPieces, int textNum)
 {
     // Several names share a row, because the description of a set is long already.
     constexpr int PiecesPerRow = 3;
@@ -1055,6 +1086,13 @@ int CSItemOption::RenderSetPieces(std::span<const SET_PIECE> pieces, int textNum
     TextListColor[textNum] = TEXT_COLOR_WHITE;
     TextBold[textNum] = false;
     textNum++;
+    if (neededPieces < static_cast<int>(pieces.size()))
+    {
+        mu_swprintf(TextList[textNum], I18N::Game::SetNeedsAnyDPieces, neededPieces);
+        TextListColor[textNum] = TEXT_COLOR_WHITE;
+        TextBold[textNum] = false;
+        textNum++;
+    }
 
     for (const bool isWorn : {true, false})
     {
@@ -1121,7 +1159,8 @@ int CSItemOption::RenderSetOptionListInItem(const ITEM* ip, int TextNum, bool bI
     TNum++;
 
     mu_swprintf(TextList[TNum], L"\n"); TNum++;
-    TNum = RenderSetPieces(GetSetPieces(m_bySelectedItemOption), TNum);
+    const int neededPieces = CountNeededPieces(setOption);
+    TNum = RenderSetPieces(SelectSetPieces(GetSetPieces(m_bySelectedItemOption), neededPieces), neededPieces, TNum);
     mu_swprintf(TextList[TNum], L"\n"); TNum++;
 
     // By its number, because several sets can have the same name in a translation.

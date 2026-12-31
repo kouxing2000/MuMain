@@ -18,8 +18,10 @@ bool GameLogic::Items::CanBecomeExcellent(const ITEM& item)
 
 bool GameLogic::Items::CanBecomeAncient(const ITEM& item)
 {
-    return item.ExcellentFlags == 0 && item.AncientDiscriminator == 0 && !g_SocketItemMgr.IsSocketItem(&item) &&
-           g_csItemOption.CanBelongToSet(item.Type);
+    // An item which belongs to a set already can change to another one.
+    const int currentSets = item.AncientDiscriminator == 0 ? 0 : 1;
+    return item.ExcellentFlags == 0 && !g_SocketItemMgr.IsSocketItem(&item) &&
+           g_csItemOption.CountPossibleSets(item.Type) > currentSets;
 }
 
 bool GameLogic::Items::CanRerollExcellentOptions(const ITEM& item)
