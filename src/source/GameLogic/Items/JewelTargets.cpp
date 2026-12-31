@@ -2,13 +2,26 @@
 #include "GameLogic/Items/JewelTargets.h"
 
 #include "GameLogic/Items/CSItemOption.h"
+#include "GameLogic/Items/ItemCategories.h"
 #include "GameLogic/Items/ItemOptions.h"
 #include "Network/Server/SocketSystem.h"
+
+#include <optional>
 
 namespace
 {
 constexpr BYTE AnyExcellentFlag = 0x3F;
 } // namespace
+
+bool GameLogic::Items::CanUseJewelOfLife(const ITEM& item)
+{
+    if (item.Type > ITEM_WINGS_OF_DARKNESS && !IsWingItem(&item))
+    {
+        return false;
+    }
+    return !IsLuckyItemType(item.Type) && LinksOptionType(item.Type, Data::Items::ItemOptionType::Option) &&
+           item.OptionLevel < LifeMaxOptionLevel;
+}
 
 bool GameLogic::Items::CanBecomeExcellent(const ITEM& item)
 {
@@ -24,7 +37,15 @@ bool GameLogic::Items::CanBecomeAncient(const ITEM& item)
            g_csItemOption.CountPossibleSets(item.Type) > currentSets;
 }
 
-bool GameLogic::Items::CanRerollExcellentOptions(const ITEM& item)
+bool GameLogic::Items::CanRaiseAncientBonus(const ITEM& item)
 {
-    return HasExcellentOptions(item);
+    const std::optional<AncientBonus> bonus = FindAncientBonus(item);
+    return bonus && bonus->option->value.isList &&
+           bonus->option->value.levelType == Data::Items::ItemOptionLevelType::OptionLevel &&
+           item.AncientBonusOption < bonus->option->value.values.size();
+}
+
+bool GameLogic::Items::CanUseJewelOfExtension(const ITEM& item)
+{
+    return HasExcellentOptions(item) || CanRaiseAncientBonus(item);
 }

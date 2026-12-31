@@ -1078,13 +1078,17 @@ bool mu::ui::window::CInventoryCtrl::DropActsOn(ITEM* pPickItem, ITEM* pTargetIt
     {
         bSuccess = CanUpgradeItem(pPickItem, pTargetItem);
     }
+    else if (pPickItem->Type == ITEM_JEWEL_OF_LIFE)
+    {
+        bSuccess = GameLogic::Items::CanUseJewelOfLife(*pTargetItem);
+    }
     else if (pPickItem->Type == ITEM_JEWEL_OF_HARMONY)
     {
         if (pTargetItem->Jewel_Of_Harmony_Option == 0)
         {
             const StrengthenItem strengthitem = g_pUIJewelHarmonyinfo->GetItemType(static_cast<int>(pTargetItem->Type));
             if ((strengthitem != SI_None) && (!g_SocketItemMgr.IsSocketItem(pTargetItem))
-                && (pTargetItem->AncientDiscriminator > 0))
+                && (pTargetItem->AncientDiscriminator == 0))
             {
                 bSuccess = true;
             }
@@ -1101,7 +1105,7 @@ bool mu::ui::window::CInventoryCtrl::DropActsOn(ITEM* pPickItem, ITEM* pTargetIt
     }
     else if (pPickItem->Type == ITEM_POTION + 160)
     {
-        bSuccess = GameLogic::Items::CanRerollExcellentOptions(*pTargetItem);
+        bSuccess = GameLogic::Items::CanUseJewelOfExtension(*pTargetItem);
     }
     else if (pPickItem->Type == ITEM_JEWEL_OF_ANCIENTS)
     {

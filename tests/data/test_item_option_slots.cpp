@@ -17,6 +17,7 @@
 #include "GameLogic/Items/CSItemOption.h"
 #include "GameLogic/Items/ItemOptionSlots.h"
 #include "GameLogic/Items/ItemOptions.h"
+#include "GameLogic/Items/JewelTargets.h"
 #include "GameLogic/Pets/GIPetManager.h"
 #include "I18N/All.h"
 #include "Network/Server/WSclient.h"
@@ -1455,6 +1456,59 @@ TEST_CASE("The ancient bonus comes from the definition the item's attackType pic
     leveled.Level = 2;
     REQUIRE(GameLogic::Items::FindAncientBonus(leveled));
     CHECK(GameLogic::Items::FindAncientBonus(leveled)->value == 3);
+}
+
+// The drop preview is green as long as the jewel has an effect: up to +28, and never on jewelry.
+TEST_CASE("The Jewel of Life works up to the highest level of the additional option [data][items]")
+{
+    ClientDataScope client(ClientDirectory);
+    I18N::SetLocale("en");
+    std::string errorMessage;
+    REQUIRE(g_ItemDataHandler.Load(errorMessage));
+
+    for (const int type : std::initializer_list<int>{ITEM_SWORD, ITEM_SHIELD, ITEM_ARMOR, ITEM_WINGS_OF_SATAN,
+                                                     ITEM_WING_OF_STORM, ITEM_CAPE_OF_LORD})
+    {
+        CAPTURE(type);
+        for (int level = 0; level < 7; ++level)
+        {
+            CAPTURE(level);
+            CHECK(GameLogic::Items::CanUseJewelOfLife(MakeItemWithOption(type, level)));
+        }
+        CHECK_FALSE(GameLogic::Items::CanUseJewelOfLife(MakeItemWithOption(type, 7)));
+    }
+    CHECK_FALSE(GameLogic::Items::CanUseJewelOfLife(MakeItemWithOption(ITEM_RING_OF_ICE, 0)));
+    CHECK_FALSE(GameLogic::Items::CanUseJewelOfLife(MakeItemWithOption(ITEM_HORN_OF_DINORANT, 1)));
+    CHECK_FALSE(GameLogic::Items::CanUseJewelOfLife(MakeItemWithOption(ITEM_JEWEL_OF_LIFE, 0)));
+}
+
+// The Jewel of Extension raises the bonus of a set item to its highest level, and does nothing beyond it. It still
+// replaces excellent options.
+TEST_CASE("The Jewel of Extension works on a set item whose bonus can grow [data][items]")
+{
+    ClientDataScope client(ClientDirectory);
+    I18N::SetLocale("en");
+    std::string errorMessage;
+    REQUIRE(g_ItemDataHandler.Load(errorMessage));
+    HeroScope hero;
+    const int strengthItem = FindItemOfAttackType(1);
+    REQUIRE(strengthItem >= 0);
+
+    CHECK(GameLogic::Items::CanUseJewelOfExtension(MakeAncientItem(strengthItem, 1)));
+    CHECK_FALSE(GameLogic::Items::CanUseJewelOfExtension(MakeAncientItem(strengthItem, 2)));
+    CHECK_FALSE(GameLogic::Items::CanUseJewelOfExtension(MakeAncientItem(strengthItem, 3)));
+    CHECK_FALSE(GameLogic::Items::CanUseJewelOfExtension(MakeAncientItem(strengthItem, 0)));
+
+    // A bonus with a single value has nothing to grow to.
+    ItemOptionsScope restoreOptions;
+    const Data::Items::ItemOptionDatabase& shipped = restoreOptions.Saved();
+    std::vector<Data::Items::ItemOptionDefinition> definitions(shipped.GetDefinitions().begin(),
+                                                               shipped.GetDefinitions().end());
+    const int strengthBonus = shipped.Find("ancientBonusStrength");
+    REQUIRE(strengthBonus != Data::Items::ItemOptionDatabase::NoDefinition);
+    definitions[static_cast<size_t>(strengthBonus)].options.front().value = {.values = {7}};
+    g_ItemDatabase.SetOptions(Data::Items::ItemOptionDatabase(std::move(definitions), shipped.GetTexts()));
+    CHECK_FALSE(GameLogic::Items::CanUseJewelOfExtension(MakeAncientItem(strengthItem, 1)));
 }
 
 // The stat code adds the ancient bonus of the worn items with the definitions' values, to the stat the definition's

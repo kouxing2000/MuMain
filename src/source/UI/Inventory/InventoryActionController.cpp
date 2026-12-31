@@ -55,7 +55,8 @@ bool IsFenrirHornRepair(const ITEM* pJewel, const ITEM* pItem)
 
 bool HarmonyAppliesTo(const ITEM* pItem)
 {
-    if (g_SocketItemMgr.IsSocketItem(pItem) || pItem->Jewel_Of_Harmony_Option != 0)
+    // The server refuses it on a part of an ancient set.
+    if (g_SocketItemMgr.IsSocketItem(pItem) || pItem->Jewel_Of_Harmony_Option != 0 || pItem->AncientDiscriminator != 0)
     {
         return false;
     }
@@ -111,7 +112,7 @@ bool JewelAppliesTo(const ITEM* pJewel, const ITEM* pItem)
     }
     if (pJewel->Type == LuckyItemDurabilityPotion)
     {
-        return GameLogic::Items::CanRerollExcellentOptions(*pItem);
+        return GameLogic::Items::CanUseJewelOfExtension(*pItem);
     }
     if (pJewel->Type == ITEM_JEWEL_OF_ANCIENTS)
     {
@@ -125,6 +126,10 @@ bool JewelAppliesTo(const ITEM* pJewel, const ITEM* pItem)
         (pJewel->Type == ITEM_JEWEL_OF_SOUL && pItem->Level >= GameLogic::Items::SoulMaxTargetLevel))
     {
         return false;
+    }
+    if (pJewel->Type == ITEM_JEWEL_OF_LIFE)
+    {
+        return GameLogic::Items::CanUseJewelOfLife(*pItem);
     }
     if (pJewel->Type == ITEM_JEWEL_OF_HARMONY)
     {
