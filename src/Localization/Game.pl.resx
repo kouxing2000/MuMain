@@ -9584,8 +9584,14 @@ Pełny ekran przełącza monitor na wybraną rozdzielczość.</value>
   <data name="SetNeedsAnyDPieces" xml:space="preserve">
     <value>Dowolne %d z nich dają wszystkie premie</value>
   </data>
-  <data name="JewelOfAncientsMakesS" xml:space="preserve">
-    <value>Klejnot Starożytnych zmieni w: %ls</value>
+  <data name="JewelOfAncientsMakes" xml:space="preserve">
+    <value>Klejnot Starożytnych zmieni w:</value>
+  </data>
+  <data name="JewelOfAncientsChanges" xml:space="preserve">
+    <value>Kolejny Klejnot Starożytnych zmieni w:</value>
+  </data>
+  <data name="JewelOfAncientsOrS" xml:space="preserve">
+    <value>lub %ls</value>
   </data>
   <data name="EquipmentLevelD" xml:space="preserve">
     <value>Ekwipunek, poziom %d</value>

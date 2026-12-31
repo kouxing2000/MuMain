@@ -1150,24 +1150,38 @@ int CSItemOption::RenderPossibleSets(const ITEM& item, int textNum) const
         return textNum;
     }
 
+    const auto addRow = [&textNum](const wchar_t* text, int color)
+    {
+        if (textNum >= MaxTextListRows)
+        {
+            return;
+        }
+        std::wcsncpy(TextList[textNum], text, std::size(TextList[textNum]) - 1);
+        TextList[textNum][std::size(TextList[textNum]) - 1] = L'\0';
+        TextListColor[textNum] = color;
+        TextBold[textNum] = false;
+        ++textNum;
+    };
+
+    addRow(item.AncientDiscriminator == 0 ? I18N::Game::JewelOfAncientsMakes : I18N::Game::JewelOfAncientsChanges,
+           TEXT_COLOR_WHITE);
     const int currentSet = GetSetNumber(item.Type, item.AncientDiscriminator);
-    std::wstring names;
+    bool isFirst = true;
     for (const std::uint8_t set : m_ItemSetType[item.Type].byOption)
     {
         if (set == EMPTY_OPTION || set == 0 || set == currentSet)
         {
             continue;
         }
-        names.append(names.empty() ? L"" : L" / ").append(m_ItemSetOption[set].strSetName);
+        // The same words as in the title of the item which the jewel makes.
+        const std::wstring result = std::wstring(m_ItemSetOption[set].strSetName) + L" " + ItemAttribute[item.Type].Name;
+        // A row is shorter than two long names can be, and mu_swprintf doesn't know its size.
+        std::array<wchar_t, 512> line{};
+        mu_swprintf(line.data(), isFirst ? L"%ls" : I18N::Game::JewelOfAncientsOrS, result.c_str());
+        addRow(line.data(), TEXT_COLOR_GREEN);
+        isFirst = false;
     }
-    // A row is shorter than two names can be, and mu_swprintf doesn't know its size.
-    std::array<wchar_t, 512> line{};
-    mu_swprintf(line.data(), I18N::Game::JewelOfAncientsMakesS, names.c_str());
-    std::wcsncpy(TextList[textNum], line.data(), std::size(TextList[textNum]) - 1);
-    TextList[textNum][std::size(TextList[textNum]) - 1] = L'\0';
-    TextListColor[textNum] = TEXT_COLOR_WHITE;
-    TextBold[textNum] = false;
-    return textNum + 1;
+    return textNum;
 }
 
 int CSItemOption::RenderSetOptionListInItem(const ITEM* ip, int TextNum, bool bIsEquippedItem)

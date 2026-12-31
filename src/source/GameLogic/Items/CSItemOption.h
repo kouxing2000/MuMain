@@ -216,7 +216,7 @@ public:
     // from row `textNum` on; the next free row.
     static int RenderSetPieces(std::span<const SET_PIECE> pieces, int neededPieces, int textNum);
 
-    // Writes into row `textNum` which sets the Jewel of Ancients can give the item, without the one it has; the next free row.
+    // Writes what the Jewel of Ancients can make of the item, without the set it has, from row `textNum` on; the next free row.
     int     RenderPossibleSets(const ITEM& item, int textNum) const;
 
     int     RenderSetOptionListInItem(const ITEM* ip, int TextNum, bool bIsEquippedItem = false);
