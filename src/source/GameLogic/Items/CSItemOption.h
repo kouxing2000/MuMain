@@ -98,7 +98,7 @@ struct SET_PIECE
 {
     std::wstring Name;
     bool IsWorn;
-    bool IsUsable; // The class of the hero can wear it.
+    bool IsUsable; // The class of the wearer can use it.
 };
 
 class CSItemOption : public Singleton<CSItemOption>
@@ -139,8 +139,9 @@ private:
 
     int AggregateOptionValue(int optionNumber) const;
 
-    bool IsPieceWorn(int type, std::uint8_t setNumber) const;
-    std::vector<SET_PIECE> GetSetPieces(std::uint8_t setNumber) const;
+    bool IsPieceWorn(std::span<const ITEM* const> equipment, int type, std::uint8_t setNumber) const;
+    // The pieces of a set, for a wearer of the base class `firstClass` with `equipment`.
+    std::vector<SET_PIECE> GetSetPieces(std::uint8_t setNumber, std::span<const ITEM* const> equipment, int firstClass) const;
 
 
 public:
@@ -209,7 +210,7 @@ public:
     // How many pieces have all options of the set. It can have more pieces than that, e.g. when several classes share it.
     static int CountNeededPieces(const ITEM_SET_OPTION& setOption);
 
-    // Leaves out the pieces of other classes, if the set has more than it needs and the hero can wear enough of them.
+    // Leaves out the pieces of other classes, if the set has more than it needs and the wearer can use enough of them.
     static std::vector<SET_PIECE> SelectSetPieces(std::vector<SET_PIECE> pieces, int neededPieces);
 
     // Writes how many pieces a set has, how many have all options if these are fewer, and which ones, the worn ones first,
@@ -219,7 +220,18 @@ public:
     // Writes what the Jewel of Ancients can make of the item, without the set it has, from row `textNum` on; the next free row.
     int     RenderPossibleSets(const ITEM& item, int textNum) const;
 
-    int     RenderSetOptionListInItem(const ITEM* ip, int TextNum, bool bIsEquippedItem = false);
+    // The sets of which `equipment` has at least two different pieces, with their options. `types` has the sets of each
+    // item type, and `options` each set. For somebody else than the hero, whose sets CheckItemSetOptions() finds.
+    static std::vector<SET_SEARCH_RESULT_OPT> FindWornSets(std::span<const ITEM_SET_TYPE> types, std::span<const ITEM_SET_OPTION> options,
+                                                           std::span<const ITEM* const> equipment, int firstClass, int secondClass);
+
+    // The base class which can wear all of `equipment`, the first one if there are several, or `fallback` if there is none.
+    static int FindWearerClass(std::span<const ITEM* const> equipment, int fallback);
+
+    // Describes the set of an item: its pieces and options, and which of them its wearer has. That is the hero, unless
+    // `viewedEquipment` has the equipment of another player, to which the item belongs.
+    int     RenderSetOptionListInItem(const ITEM* ip, int TextNum, bool bIsEquippedItem = false,
+                                      std::span<const ITEM* const> viewedEquipment = {});
 
     void    ClearOptionHelper(void) { m_byRenderOptionList = 0; }
     // Opens the option table of the set a chat text "/<set name>" names (see FindSetByName).

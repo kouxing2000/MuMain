@@ -3,6 +3,7 @@
 
 #include "GameLogic/Items/CSItemOption.h"
 
+#include "Data/GameData/ItemData/ItemStructs.h"
 #include "Engine/Object/ZzzInventory.h"
 #include "I18N/All.h"
 
@@ -12,9 +13,21 @@
 #include <string>
 #include <vector>
 
+extern ITEM_ATTRIBUTE* ItemAttribute;
+
 namespace
 {
 constexpr std::uint8_t NoOption = 0xFF;
+
+// An item which is worn, of the set with this discriminator.
+ITEM WornItem(int type, int discriminator, int durability = 50)
+{
+    ITEM item{};
+    item.Type = static_cast<decltype(item.Type)>(type);
+    item.AncientDiscriminator = static_cast<BYTE>(discriminator);
+    item.Durability = static_cast<decltype(item.Durability)>(durability);
+    return item;
+}
 
 // A set with every option slot empty, the way the set data marks an empty slot.
 ITEM_SET_OPTION EmptySet()
@@ -192,6 +205,80 @@ TEST_CASE("A set which several classes share names only the pieces of the hero [
     // A set of another class keeps all of its pieces, and so does one which needs all of them.
     CHECK(CSItemOption::SelectSetPieces(pieces, 5).size() == 6);
     CHECK(CSItemOption::SelectSetPieces(pieces, 6).size() == 6);
+}
+
+TEST_CASE("The sets of another player count what this player wears [gamelogic][items][sets]")
+{
+    // Two sets share the pants, like the ones of the spirit armor: 1 is armor, pants and gloves, 2 is helm, pants and boots.
+    enum { Helm, Armor, Pants, Gloves, Boots, TypeCount };
+    std::vector<ITEM_SET_TYPE> types(TypeCount);
+    for (ITEM_SET_TYPE& type : types)
+    {
+        type.byOption.fill(NoOption);
+    }
+    types[Armor].byOption[0] = types[Gloves].byOption[0] = types[Pants].byOption[0] = 1;
+    types[Helm].byOption[0] = types[Boots].byOption[0] = types[Pants].byOption[1] = 2;
+    std::vector<ITEM_SET_OPTION> options(3, EmptySet());
+    for (ITEM_SET_OPTION& set : options)
+    {
+        set.bySetItemCount = 3;
+        set.byStandardOption[0][0] = 0; // Increase strength
+        set.byStandardOptionValue[0][0] = 10;
+        set.byStandardOption[1][0] = 1; // Increase agility
+        set.byStandardOptionValue[1][0] = 20;
+        set.byFullOption[0] = 3; // Increase stamina
+        set.byFullOptionValue[0] = 30;
+    }
+    const auto activeOptions = [](const SET_SEARCH_RESULT_OPT& set) {
+        int count = 0;
+        for (int i = 0; i < set.SetOptionCount; ++i)
+        {
+            count += set.SetOption[i].IsActive ? 1 : 0;
+        }
+        return count;
+    };
+    const auto findSets = [&](const std::vector<ITEM>& items) {
+        std::vector<const ITEM*> equipment;
+        for (const ITEM& item : items)
+        {
+            equipment.push_back(&item);
+        }
+        return CSItemOption::FindWornSets(types, options, equipment, CLASS_ELF, 1);
+    };
+
+    const auto both = findSets({WornItem(Helm, 1), WornItem(Armor, 1), WornItem(Pants, 1), WornItem(Gloves, 1), WornItem(Boots, 1)});
+    REQUIRE(both.size() == 2);
+    CHECK(both[0].SetNumber == 1);
+    CHECK(both[0].ItemCount == 3);
+    CHECK(activeOptions(both[0]) == 3);
+    CHECK(both[1].SetNumber == 2);
+    CHECK(both[1].ItemCount == 2);
+    CHECK(both[1].SetOptionCount == 3);
+    CHECK(activeOptions(both[1]) == 1);
+
+    // The same item twice is one piece, and a broken one or one without a set is none.
+    CHECK(findSets({WornItem(Armor, 1), WornItem(Armor, 1)}).empty());
+    CHECK(findSets({WornItem(Armor, 1), WornItem(Pants, 1, 0)}).empty());
+    CHECK(findSets({WornItem(Armor, 1), WornItem(Pants, 0)}).empty());
+    CHECK(findSets({WornItem(Armor, 1), WornItem(Pants, 2)}).empty());
+}
+
+TEST_CASE("The class of another player is one which can wear everything [gamelogic][items][sets]")
+{
+    std::vector<ITEM_ATTRIBUTE> attributes(3);
+    attributes[0].RequireClass[CLASS_KNIGHT] = attributes[0].RequireClass[CLASS_DARK] = 1;
+    attributes[1].RequireClass[CLASS_DARK] = 1;
+    attributes[2].RequireClass[CLASS_ELF] = 1;
+    ITEM_ATTRIBUTE* const previous = ItemAttribute;
+    ItemAttribute = attributes.data();
+
+    const ITEM shared = WornItem(0, 0), own = WornItem(1, 0), other = WornItem(2, 0);
+    const std::vector<const ITEM*> gladiator{&shared, &own}, elf{&other}, nobody{&own, &other};
+    CHECK(CSItemOption::FindWearerClass(gladiator, CLASS_WIZARD) == CLASS_DARK);
+    CHECK(CSItemOption::FindWearerClass(elf, CLASS_WIZARD) == CLASS_ELF);
+    CHECK(CSItemOption::FindWearerClass(nobody, CLASS_WIZARD) == CLASS_WIZARD);
+
+    ItemAttribute = previous;
 }
 
 TEST_CASE("The /SetName table shows each set option with its own value [gamelogic][items][sets]")

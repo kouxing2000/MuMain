@@ -479,6 +479,22 @@ bool mu::ui::window::CNPCShop::InsertEquippedItem(int iSlot, std::span<const BYT
     return m_pNewInventoryCtrl->AddItem(kPlaces[iSlot][0], kPlaces[iSlot][1], pbyItemPacket);
 }
 
+std::vector<const ITEM*> mu::ui::window::CNPCShop::GetViewedEquipment(DWORD dwItemKey) const
+{
+    std::vector<const ITEM*> items;
+    if (!m_bEquipmentView || !m_pNewInventoryCtrl || !m_pNewInventoryCtrl->FindItemByKey(dwItemKey))
+    {
+        return items;
+    }
+
+    const int count = static_cast<int>(m_pNewInventoryCtrl->GetNumberOfItems());
+    for (int i = 0; i < count; ++i)
+    {
+        items.push_back(m_pNewInventoryCtrl->GetItem(i));
+    }
+    return items;
+}
+
 void mu::ui::window::CNPCShop::OpenningProcess()
 {
     if (mu::ui::window::IsRepeat(VK_LBUTTON))

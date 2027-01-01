@@ -13,6 +13,7 @@
 #include "UI/RmlBridge/RmlThemedView.h"
 #include <span>
 #include <string>
+#include <vector>
 
 namespace Rml { class ElementDocument; }
 
@@ -111,6 +112,8 @@ namespace mu::ui::window
         // Puts an equipped item at the place of its slot (EQUIPMENT_...).
         bool InsertEquippedItem(int iSlot, std::span<const BYTE> pbyItemPacket);
         bool IsEquipmentView() const { return m_bEquipmentView; }
+        // All items of the viewed equipment, if the item with this key is one of them; otherwise none.
+        std::vector<const ITEM*> GetViewedEquipment(DWORD dwItemKey) const;
 
         void ClosingProcess();
         void SetRepairShop(bool bRepair);

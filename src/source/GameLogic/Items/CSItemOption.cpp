@@ -33,6 +33,8 @@
 #include <memory>
 #include <optional>
 #include <iterator>
+#include <map>
+#include <set>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -1048,22 +1050,68 @@ void CSItemOption::CheckRenderOptionHelper(const wchar_t* FilterName)
     m_byRenderOptionList = static_cast<std::uint8_t>(setIndex + 1);
 }
 
-bool CSItemOption::IsPieceWorn(int type, std::uint8_t setNumber) const
+bool CSItemOption::IsPieceWorn(std::span<const ITEM* const> equipment, int type, std::uint8_t setNumber) const
 {
-    for (int slot = 0; slot < MAX_EQUIPMENT_INDEX; ++slot)
-    {
-        const ITEM* item = CharacterMachine->GetEffectiveEquipment(slot);
-        const int setTypeIndex = item->AncientDiscriminator - 1;
-        if (item->Type == type && item->Durability > 0 && setTypeIndex >= 0 && setTypeIndex < MAX_ITEM_SETS_PER_ITEM &&
-            m_ItemSetType[type].byOption[setTypeIndex] == setNumber)
-        {
-            return true;
-        }
-    }
-    return false;
+    return std::ranges::any_of(equipment, [&](const ITEM* item) {
+        return item->Type == type && item->Durability > 0 && GetSetNumber(type, item->AncientDiscriminator) == setNumber;
+    });
 }
 
-std::vector<SET_PIECE> CSItemOption::GetSetPieces(std::uint8_t setNumber) const
+std::vector<SET_SEARCH_RESULT_OPT> CSItemOption::FindWornSets(std::span<const ITEM_SET_TYPE> types,
+                                                              std::span<const ITEM_SET_OPTION> options,
+                                                              std::span<const ITEM* const> equipment, int firstClass,
+                                                              int secondClass)
+{
+    // Two of the same item count once.
+    std::map<std::uint8_t, std::set<int>> piecesBySet;
+    for (const ITEM* item : equipment)
+    {
+        if (item->Type < 0 || item->Durability <= 0 || item->AncientDiscriminator < 1 ||
+            item->AncientDiscriminator > MAX_ITEM_SETS_PER_ITEM)
+        {
+            continue;
+        }
+
+        const std::uint8_t setNumber = types[item->Type].byOption[item->AncientDiscriminator - 1];
+        if (setNumber != EMPTY_OPTION && setNumber != 0)
+        {
+            piecesBySet[setNumber].insert(item->Type);
+        }
+    }
+
+    std::vector<SET_SEARCH_RESULT_OPT> wornSets;
+    for (const auto& [setNumber, pieces] : piecesBySet)
+    {
+        if (pieces.size() < 2)
+        {
+            continue;
+        }
+
+        SET_SEARCH_RESULT_OPT& set = wornSets.emplace_back();
+        set.SetNumber = setNumber;
+        set.CompleteSetItemCount = options[setNumber].bySetItemCount;
+        set.ItemCount = static_cast<std::uint8_t>(pieces.size());
+        AddSetOptions(set, options[setNumber], firstClass, secondClass);
+    }
+    return wornSets;
+}
+
+int CSItemOption::FindWearerClass(std::span<const ITEM* const> equipment, int fallback)
+{
+    for (int characterClass = 0; characterClass < MAX_CLASS; ++characterClass)
+    {
+        if (std::ranges::all_of(equipment, [characterClass](const ITEM* item) {
+                return item->Type >= 0 && ItemAttribute[item->Type].RequireClass[characterClass] != 0;
+            }))
+        {
+            return characterClass;
+        }
+    }
+    return fallback;
+}
+
+std::vector<SET_PIECE> CSItemOption::GetSetPieces(std::uint8_t setNumber, std::span<const ITEM* const> equipment,
+                                                  int firstClass) const
 {
     std::vector<SET_PIECE> pieces;
     for (int type = 0; type < MAX_ITEM; ++type)
@@ -1071,8 +1119,8 @@ std::vector<SET_PIECE> CSItemOption::GetSetPieces(std::uint8_t setNumber) const
         const auto& sets = m_ItemSetType[type].byOption;
         if (std::ranges::find(sets, setNumber) != sets.end())
         {
-            pieces.push_back({GetItemNameText(type, 0), IsPieceWorn(type, setNumber),
-                              ItemAttribute[type].RequireClass[gCharacterManager.GetBaseClass(Hero->Class)] != 0});
+            pieces.push_back({GetItemNameText(type, 0), IsPieceWorn(equipment, type, setNumber),
+                              ItemAttribute[type].RequireClass[firstClass] != 0});
         }
     }
     return pieces;
@@ -1184,7 +1232,8 @@ int CSItemOption::RenderPossibleSets(const ITEM& item, int textNum) const
     return textNum;
 }
 
-int CSItemOption::RenderSetOptionListInItem(const ITEM* ip, int TextNum, bool bIsEquippedItem)
+int CSItemOption::RenderSetOptionListInItem(const ITEM* ip, int TextNum, bool bIsEquippedItem,
+                                            std::span<const ITEM* const> viewedEquipment)
 {
     TextNum = RenderPossibleSets(*ip, TextNum);
 
@@ -1214,13 +1263,35 @@ int CSItemOption::RenderSetOptionListInItem(const ITEM* ip, int TextNum, bool bI
     TextListColor[TNum] = TEXT_COLOR_YELLOW;
     TNum++;
 
+    // Whoever wears the item: the hero, or the player whose equipment is viewed. The server doesn't tell the class of the
+    // other player, so it is found by the items, and the second class is taken for granted.
+    const bool isViewed = !viewedEquipment.empty();
+    int firstClass = gCharacterManager.GetBaseClass(Hero->Class);
+    int secondClass = gCharacterManager.IsSecondClass(Hero->Class);
+    std::vector<const ITEM*> equipment(viewedEquipment.begin(), viewedEquipment.end());
+    std::vector<SET_SEARCH_RESULT_OPT> wornSets;
+    if (isViewed)
+    {
+        firstClass = FindWearerClass(equipment, firstClass);
+        secondClass = 1;
+        wornSets = FindWornSets(m_ItemSetType, m_ItemSetOption, equipment, firstClass, secondClass);
+    }
+    else
+    {
+        for (int slot = 0; slot < MAX_EQUIPMENT_INDEX; ++slot)
+        {
+            equipment.push_back(CharacterMachine->GetEffectiveEquipment(slot));
+        }
+        wornSets.assign(m_SetSearchResult, m_SetSearchResult + m_SetSearchResultCount);
+    }
+
     mu_swprintf(TextList[TNum], L"\n"); TNum++;
     const int neededPieces = CountNeededPieces(setOption);
-    TNum = RenderSetPieces(SelectSetPieces(GetSetPieces(m_bySelectedItemOption), neededPieces), neededPieces, TNum);
+    TNum = RenderSetPieces(SelectSetPieces(GetSetPieces(m_bySelectedItemOption, equipment, firstClass), neededPieces),
+                           neededPieces, TNum);
     mu_swprintf(TextList[TNum], L"\n"); TNum++;
 
     // By its number, because several sets can have the same name in a translation.
-    const auto wornSets = std::span(m_SetSearchResult).first(m_SetSearchResultCount);
     const auto wornSet = std::ranges::find(wornSets, m_bySelectedItemOption, &SET_SEARCH_RESULT_OPT::SetNumber);
     if (wornSet != wornSets.end())
     {
@@ -1228,11 +1299,10 @@ int CSItemOption::RenderSetOptionListInItem(const ITEM* ip, int TextNum, bool bI
     }
     else
     {
-        // The player doesn't wear the set, so all of its options are shown as inactive.
+        // The set isn't worn, so all of its options are shown as inactive.
         SET_SEARCH_RESULT_OPT set{};
         set.CompleteSetItemCount = setOption.bySetItemCount;
-        AddSetOptions(set, setOption, gCharacterManager.GetBaseClass(Hero->Class),
-                      gCharacterManager.IsSecondClass(Hero->Class));
+        AddSetOptions(set, setOption, firstClass, secondClass);
         TNum = RenderSetOptionList(set, TNum, false, true);
     }
 

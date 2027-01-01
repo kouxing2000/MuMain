@@ -2456,7 +2456,14 @@ static ItemTooltipBuild BuildItemTooltipText(const ITEM* ip, bool Sell, int Inve
             bThisisEquippedItem = inventory->GetInventoryCtrl()->FindItemByKey(ip->Key) == nullptr;
         }
 
-        TextNum = g_csItemOption.RenderSetOptionListInItem(ip, TextNum, bThisisEquippedItem);
+        // The items in the view of another player's equipment make up the sets of that player.
+        std::vector<const ITEM*> viewedEquipment;
+        if (const mu::ui::window::CNPCShop* shop = g_pNPCShop)
+        {
+            viewedEquipment = shop->GetViewedEquipment(ip->Key);
+        }
+
+        TextNum = g_csItemOption.RenderSetOptionListInItem(ip, TextNum, bThisisEquippedItem, viewedEquipment);
 
         TextNum = g_SocketItemMgr.AttachToolTipForSocketItem(ip, TextNum);
     }
