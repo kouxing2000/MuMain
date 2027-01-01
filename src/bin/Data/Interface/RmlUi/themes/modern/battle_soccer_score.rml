@@ -1,0 +1,27 @@
+<rml>
+<head>
+	<title>Battle Soccer</title>
+	<link type="text/rcss" href="base.rcss"/>
+	<link type="text/rcss" href="battle_soccer_score.rcss"/>
+</head>
+<body data-model="battle_soccer_score">
+	<!-- The battle-soccer / guild-war scoreboard (CBattleSoccerScore), in one line below the buffs at
+	     the top of the screen: at the original's place, in the corner above the bottom HUD, it is
+	     easily missed in a fight. .teams is one counter-scaled layer, everything in it is measured in
+	     its font size. Takes no pointer events. -->
+	<div class="screen">
+		<div id="panel">
+			<div class="teams counter-scaled" data-if="teams.size > 0" data-style-font-size="bold_text_px * 1.4 + 'px'">
+				<div class="team" data-for="team : teams" data-class-red="team.red">
+					<span class="team-score">{{team.score}}</span>
+					<div class="mark" data-if="team.mark.size > 0">
+						<div class="mark-cell" data-for="cell : team.mark" data-style-background-color="cell"></div>
+					</div>
+					<span class="team-name">{{team.name}}</span>
+				</div>
+				<div class="colon">:</div>
+			</div>
+		</div>
+	</div>
+</body>
+</rml>

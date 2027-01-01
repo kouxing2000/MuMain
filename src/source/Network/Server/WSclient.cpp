@@ -8057,28 +8057,28 @@ void ReceiveGuildEndWar(const BYTE* ReceiveBuffer)
     switch (Data->Value)
     {
     case 0:
-        wprintf(Text, I18N::Game::YouHaveLostTheGuildWar);
+        wcscpy_s(Text, I18N::Game::YouHaveLostTheGuildWar);
         break;
     case 1:
-        wprintf(Text, I18N::Game::YouHaveWonTheGuildWar);
+        wcscpy_s(Text, I18N::Game::YouHaveWonTheGuildWar);
         Win = 2;
         break;
     case 2:
-        wprintf(Text, I18N::Game::YouHaveWonTheGuildWarOpposingGuildMasterLeft);
+        wcscpy_s(Text, I18N::Game::YouHaveWonTheGuildWarOpposingGuildMasterLeft);
         Win = 2;
         break;
     case 3:
-        wprintf(Text, I18N::Game::YouHaveLostTheGuildWarGuildMasterLeft);
+        wcscpy_s(Text, I18N::Game::YouHaveLostTheGuildWarGuildMasterLeft);
         break;
     case 4:
-        wprintf(Text, I18N::Game::YouHaveWonTheGuildWarOpposingGuildDisbanded);
+        wcscpy_s(Text, I18N::Game::YouHaveWonTheGuildWarOpposingGuildDisbanded);
         Win = 2;
         break;
     case 5:
-        wprintf(Text, I18N::Game::YouHaveLostTheGuildWarGuildDisbanded);
+        wcscpy_s(Text, I18N::Game::YouHaveLostTheGuildWarGuildDisbanded);
         break;
     case 6:
-        wprintf(Text, I18N::Game::Tied);
+        wcscpy_s(Text, I18N::Game::Tied);
         Win = 1;
         break;
     default:
