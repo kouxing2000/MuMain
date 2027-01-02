@@ -1,5 +1,7 @@
 #pragma once
 
+#include "CharacterMachineScope.h"
+
 #include "Data/DataHandler/BuffData/BuffStorage.h"
 #include "Data/DataHandler/SkillData/MasterSkillStorage.h"
 #include "Data/GameData/BuffData/BuffLineTexts.h"
@@ -24,7 +26,8 @@
 // The game data a tooltip reads besides the items, loaded as the game loads it (ZzzOpenData.cpp, CUIManager): the
 // skills (the orbs' and scrolls' names and damage), the socket items, the item sets, the monster list (the
 // transformation rings), the Jewel of Harmony and item add
-// option tables, the buffs (the values and durations of the items that give one) and the buff system's time texts. Run
+// option tables, the buffs (the values and durations of the items that give one) and the buff system's time texts. The
+// hero wears nothing, because the description of a set counts the worn pieces. Run
 // in a ClientDataScope, which makes the paths relative to the client. It puts back what it replaces (the language, the
 // three tables, the buff system and the skill table it made),
 // but the item sets, the socket items and the monster list stay loaded for the tests after it: the game has no
@@ -121,4 +124,5 @@ private:
     Data::Items::ItemOptionTexts m_previousBuffTexts;
     std::string m_previousBuffTextLocale;
     bool m_madeBuffSystem = false;
+    CharacterMachineScope m_machine;
 };
